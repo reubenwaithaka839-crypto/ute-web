@@ -77,6 +77,7 @@ def rate_limit_exceeded(action, limit, minutes):
 
 def record_auth_attempt(action, username=""):
     with database() as db:
+        db.execute("DELETE FROM auth_attempts WHERE created_at < datetime('now', '-2 days')")
         db.execute(
             "INSERT INTO auth_attempts(action,ip_address,username) VALUES(?,?,?)",
             (action, request_ip(), username[:80]),
@@ -198,6 +199,12 @@ def init_db():
         );
         CREATE INDEX IF NOT EXISTS idx_auth_attempts_lookup
             ON auth_attempts(action, ip_address, created_at);
+        CREATE INDEX IF NOT EXISTS idx_jobs_status_created
+            ON jobs(status, created_at);
+        CREATE INDEX IF NOT EXISTS idx_applications_job_timestamp
+            ON applications(job_id, timestamp);
+        CREATE INDEX IF NOT EXISTS idx_messages_room_timestamp
+            ON messages(room_id, timestamp);
         """)
         admin_name = os.environ.get("UTE_ADMIN_USERNAME")
         admin_password = os.environ.get("UTE_ADMIN_PASSWORD")
@@ -431,6 +438,12 @@ def apply_job(job_id):
             full_name = request.form.get("full_name", "").strip()
             age_value = request.form.get("age", "").strip()
             document_url = request.form.get("documents_url", "").strip()
+            with database() as user_db:
+                applicant_user = user_db.execute(
+                    "SELECT email FROM users WHERE username=?",
+                    (session["username"],),
+                ).fetchone()
+            applicant_email = request.form.get("email", "").strip() or applicant_user["email"]
             if (not full_name or len(full_name) > 120 or len(request.form.get("phone", "")) > 40
                     or len(request.form.get("skills", "")) > 3000
                     or not valid_https_url(document_url)):
@@ -446,7 +459,7 @@ def apply_job(job_id):
                     VALUES (?,?,?,?,?,?,?,?,?,?)""",
                     (job_id, session["username"], full_name,
                      age, request.form.get("gender", ""),
-                     request.form.get("phone", ""), request.form.get("email", ""),
+                     request.form.get("phone", ""), applicant_email,
                      "", request.form.get("skills", ""),
                      document_url),
                 )
@@ -471,10 +484,15 @@ def view_applicants(job_id):
             abort(404)
         if job["poster"] != session.get("username") and not session.get("is_admin"):
             abort(403)
-        applicants = db.execute(
-            "SELECT * FROM applications WHERE job_id=? ORDER BY timestamp DESC",
-            (job_id,),
-        ).fetchall()
+        applicants = [
+            dict(row) for row in db.execute(
+                "SELECT * FROM applications WHERE job_id=? ORDER BY timestamp DESC",
+                (job_id,),
+            ).fetchall()
+        ]
+        for applicant in applicants:
+            if not valid_https_url(applicant.get("documents_url", "")):
+                applicant["documents_url"] = ""
     return render_template("view_applicants.html", job=job, applicants=applicants)
 
 @app.route("/handle_applicant/<int:application_id>/<action>", methods=["POST"])
@@ -569,9 +587,7 @@ def admin_panel():
 @app.route("/admin/verify_business/<int:user_id>", methods=["POST"])
 @admin_required
 def verify_business(user_id):
-    with database() as db:
-        db.execute("UPDATE users SET is_verified_business=1 WHERE id=?", (user_id,))
-    flash("Business verification status updated.")
+    flash("Business verification is disabled until supporting documents and a formal review workflow are implemented.")
     return redirect(url_for("admin_panel"))
 
 @app.route("/admin/delete_user/<target_user>", methods=["POST"])
