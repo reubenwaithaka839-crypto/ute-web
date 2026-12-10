@@ -12,7 +12,7 @@ The workflow is advisory at this stage: scan steps are allowed to finish and upl
 
 ## Admin command-centre status
 
-The Admin Command Centre currently displays database-backed account, employment, transaction and application security-log information. The Intelligence section is an honest capability roadmap, not a live AI feed.
+The Admin Command Centre currently displays database-backed account, employment, transaction and application security-log information. It also shows a deterministic early-warning signal for five or more failed sign-in attempts from one network address in a rolling 15-minute window. This signal is for human review only; shared networks and legitimate mistakes can trigger it. The Intelligence section is an honest capability roadmap, not a live AI feed.
 
 The following capabilities are **not yet active**:
 
@@ -20,6 +20,7 @@ The following capabilities are **not yet active**:
 - Runtime application performance monitoring and error aggregation.
 - Dedicated intrusion detection or alert delivery.
 - Fraud scoring for employers, jobs or accounts.
+- Runtime detection of successful account takeover or activity outside the application request logs.
 - Automated sanctions or account restrictions.
 
 Do not describe these as active until the relevant data pipeline, alerting, access controls and tests exist.
@@ -28,7 +29,7 @@ Do not describe these as active until the relevant data pipeline, alerting, acce
 
 1. **Collect trustworthy signals:** structured authentication events, application errors, deployment results and security scan findings. Avoid recording passwords, session cookies, CV contents, access tokens or unnecessary personal data.
 2. **Protect the event pipeline:** restrict ingestion to authenticated services, validate event schemas, rate-limit submissions, prevent log injection, and restrict dashboard access to authorized administrators.
-3. **Add deterministic detection first:** repeated failed logins, unusual account changes, duplicate job patterns and suspicious posting bursts should produce reviewable signals with timestamps and evidence.
+3. **Add deterministic detection first:** repeated failed logins now produce a reviewable signal (five or more failures from one IP in 15 minutes). Next, unusual account changes, duplicate job patterns and suspicious posting bursts should produce reviewable signals with timestamps and evidence.
 4. **Add AI-assisted summaries only after signal quality is established:** provide minimized, redacted evidence; require the model to distinguish facts from hypotheses and cite the event IDs it used.
 5. **Keep human approval:** never let a model alone delete accounts, reject candidates, ban employers, change permissions, move money or deploy code.
 6. **Add monitoring and alert delivery:** operational metrics, error tracking, uptime checks and notifications should be tested, monitored and documented.
