@@ -142,7 +142,7 @@
                     {% if session.is_admin %}
                         <a href="{{ url_for('admin_panel') }}" class="text-[#00F3FF] hover:text-white transition">ADMIN_CHAMBER</a>
                     {% endif %}
-                    <form method="POST" action="{{ url_for('logout') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="text-red-500 hover:text-red-400 transition bg-transparent border-0 cursor-pointer">LOGOUT</button></form>
+                    <form method="POST" action="{{ url_for('logout') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="text-red-500 hover:text-red-400 transition bg-transparent border-0 cursor-pointer">LOGOUT</button></form>
                 {% else %}
                     <a href="{{ url_for('portal') }}" class="text-[#FFD700] hover:text-white transition">HOME</a>
                     <a href="{{ url_for('login') }}" class="text-[#00F3FF] hover:text-white transition">LOGIN</a>
