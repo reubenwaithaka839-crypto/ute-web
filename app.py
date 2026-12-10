@@ -703,12 +703,39 @@ def admin_panel():
         security_alerts = db.execute(
             "SELECT * FROM security_logs ORDER BY timestamp DESC LIMIT 30"
         ).fetchall()
+        # Deterministic early-warning signal: repeated failed sign-ins from one
+        # network address. This is a review queue, not proof of malicious activity.
+        if DATABASE_URL:
+            login_risk_signals = db.execute(
+                """SELECT ip_address, COUNT(*) AS attempts,
+                COUNT(DISTINCT username) AS accounts_targeted,
+                MAX(created_at) AS latest_attempt
+                FROM auth_attempts
+                WHERE action='login'
+                AND created_at >= CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+                GROUP BY ip_address
+                HAVING COUNT(*) >= 5
+                ORDER BY attempts DESC LIMIT 20"""
+            ).fetchall()
+        else:
+            login_risk_signals = db.execute(
+                """SELECT ip_address, COUNT(*) AS attempts,
+                COUNT(DISTINCT username) AS accounts_targeted,
+                MAX(created_at) AS latest_attempt
+                FROM auth_attempts
+                WHERE action='login'
+                AND created_at >= datetime('now', '-15 minutes')
+                GROUP BY ip_address
+                HAVING COUNT(*) >= 5
+                ORDER BY attempts DESC LIMIT 20"""
+            ).fetchall()
     return render_template(
         "admin_pannel.html", users_count=users_count, employee_count=employee_count,
         employer_count=employer_count, jobs_count=jobs_count, active_jobs=active_jobs,
         applications_count=applications_count, transaction_summary=transaction_summary,
         recent_transactions=recent_transactions, pending_businesses=pending_businesses,
         all_admins=all_admins, security_alerts=security_alerts,
+        login_risk_signals=login_risk_signals,
     )
 
 @app.route("/admin/grant_admin_access", methods=["POST"])
