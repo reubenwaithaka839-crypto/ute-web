@@ -1,1 +1,26 @@
-
+{% extends "base.html" %}
+{% block content %}
+<section class="max-w-3xl mx-auto card-cyber">
+  <p class="text-sm uppercase tracking-widest text-[#00F3FF] mb-3">UTE · Account terms</p>
+  <h1 class="text-3xl font-bold text-white mb-6">Before you create an account</h1>
+  <div class="space-y-4 text-gray-200 leading-relaxed">
+    <p><strong>1. Honest information.</strong> You agree to provide accurate account, qualification, business and contact information and to keep it up to date.</p>
+    <p><strong>2. Job seekers.</strong> You are responsible for the accuracy of your CV, qualifications and applications. Never submit passwords, PINs or payment details in a job application.</p>
+    <p><strong>3. Employers.</strong> You must be authorised to advertise each vacancy, describe its requirements honestly, and comply with applicable employment and privacy laws.</p>
+    <p><strong>4. Respect and safety.</strong> Do not use UTE to discriminate unlawfully, harass people, publish fraudulent vacancies, collect money through deceptive offers, or misuse another person's information.</p>
+    <p><strong>5. Privacy.</strong> UTE may use the information you submit to operate accounts, facilitate recruitment and protect the service. Do not upload information you are not authorised to share.</p>
+    <p><strong>6. No employment guarantee.</strong> UTE helps connect job seekers and employers; it does not guarantee an interview, job offer or employment outcome.</p>
+    <p><strong>7. Fees and payments.</strong> No salary deduction, employer rebate, placement charge or payment obligation is created by accepting this page. Any future fee arrangement must be separately disclosed and lawfully agreed before it is offered.</p>
+    <p><strong>8. Account security.</strong> Keep your password private and notify UTE if you suspect unauthorised access. UTE may restrict accounts involved in fraud or misuse, subject to applicable law.</p>
+    <p><strong>9. Changes and contact.</strong> These introductory terms may be updated as the service develops. Contact UTE through the official contact details published on the service for questions or complaints.</p>
+  </div>
+  <form method="POST" class="mt-8">
+    <label class="flex items-start gap-3 mb-5 text-gray-300">
+      <input type="checkbox" required class="mt-1">
+      <span>I have read and agree to these account terms.</span>
+    </label>
+    <button type="submit" class="btn-cyber btn-blue">I AGREE · CONTINUE TO REGISTER</button>
+  </form>
+  <p class="text-xs text-gray-500 mt-5">These are interim platform terms, not a substitute for a Kenyan legal review before public launch.</p>
+</section>
+{% endblock %}
