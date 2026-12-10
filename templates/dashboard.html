@@ -142,6 +142,9 @@
                     <li class="nav-item"><a class="nav-link" href="/post_job">+ Post Job</a></li>
                     {% endif %}
                     <li class="nav-item"><a class="nav-link" href="/profile">Profile</a></li>
+                    {% if session.get('is_admin') %}
+                    <li class="nav-item"><a class="nav-link" href="/admin_chamber">Admin Chamber</a></li>
+                    {% endif %}
                     <!-- LOGOUT BUTTON -->
                     <li class="nav-item ms-2">
                         <form method="POST" action="{{ url_for('logout') }}" class="m-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-link btn-logout bg-transparent"><i class="fas fa-power-off me-1"></i> Terminate</button></form>
