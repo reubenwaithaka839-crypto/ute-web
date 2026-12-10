@@ -85,7 +85,7 @@
                 {% endif %}
             {% endwith %}
 
-            <form method="POST">
+            <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="text" name="username" class="form-control" placeholder="Username" required>
                 <input type="password" name="password" class="form-control" placeholder="Passcode" required>
                 <button type="submit" class="btn btn-cyber">Log In</button>
