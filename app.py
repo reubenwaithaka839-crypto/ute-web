@@ -438,11 +438,10 @@ def apply_job(job_id):
             full_name = request.form.get("full_name", "").strip()
             age_value = request.form.get("age", "").strip()
             document_url = request.form.get("documents_url", "").strip()
-            with database() as user_db:
-                applicant_user = user_db.execute(
-                    "SELECT email FROM users WHERE username=?",
-                    (session["username"],),
-                ).fetchone()
+            applicant_user = db.execute(
+                "SELECT email FROM users WHERE username=?",
+                (session["username"],),
+            ).fetchone()
             applicant_email = request.form.get("email", "").strip() or applicant_user["email"]
             if (not full_name or len(full_name) > 120 or len(request.form.get("phone", "")) > 40
                     or len(request.form.get("skills", "")) > 3000
