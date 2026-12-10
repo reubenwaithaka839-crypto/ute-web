@@ -47,7 +47,7 @@ For a Render web service, the typical commands are:
 - Build: `pip install -r requirements.txt`
 - Start: `gunicorn app:app`
 
-Configure `FLASK_SECRET_KEY`, `UTE_ADMIN_USERNAME`, and `UTE_ADMIN_PASSWORD` as private environment variables in Render. Do not put their values in this file or in GitHub.
+Provision a managed PostgreSQL database in Render and set `DATABASE_URL` to its private/internal connection string. Also configure `FLASK_SECRET_KEY` (32+ random characters), `UTE_ADMIN_USERNAME`, and `UTE_ADMIN_PASSWORD` (16+ unique characters) as private environment variables. Do not put their values in this file or in GitHub.
 
 The app uses SQLite for local development and supports PostgreSQL through `DATABASE_URL` (the PostgreSQL driver is included). A production deployment must use a managed PostgreSQL instance; startup intentionally fails on Render if `DATABASE_URL` is missing. The schema is currently initialized with `CREATE TABLE IF NOT EXISTS`; a formal versioned migration system, production database provisioning, backups, and a successful restore drill are still required before real user data is accepted.
 
