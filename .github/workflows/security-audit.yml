@@ -36,7 +36,7 @@ jobs:
       - name: Scan Python source with Bandit
         run: bandit -r app.py ute.py mpesa.py -f json -o bandit-report.json
       - name: Audit installed dependencies
-        run: pip-audit -r requirements.txt --format json --output pip-audit-report.json
+        run: pip-audit -r requirements-dev.txt --format json --output pip-audit-report.json
       - name: Upload security reports
         if: always()
         uses: actions/upload-artifact@v4
