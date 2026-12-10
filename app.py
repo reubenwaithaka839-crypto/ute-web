@@ -1,5 +1,7 @@
 import os
 import sqlite3
+import secrets
+import hmac
 from functools import wraps
 from contextlib import contextmanager
 from pathlib import Path
@@ -24,6 +26,24 @@ app.config.update(
     ).lower() == "true",
     PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
 )
+
+@app.context_processor
+def inject_csrf_token():
+    def csrf_token():
+        token = session.get("_csrf_token")
+        if not token:
+            token = secrets.token_urlsafe(32)
+            session["_csrf_token"] = token
+        return token
+    return {"csrf_token": csrf_token}
+
+@app.before_request
+def protect_state_changes():
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        submitted = request.form.get("csrf_token", "") or request.headers.get("X-CSRF-Token", "")
+        expected = session.get("_csrf_token", "")
+        if not expected or not submitted or not hmac.compare_digest(submitted, expected):
+            abort(400, description="The form expired or could not be verified. Please reload and try again.")
 
 DB_PATH = os.environ.get("DB_PATH", str(Path(__file__).with_name("ute.db")))
 
@@ -141,6 +161,9 @@ def security_headers(response):
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if session.get("username"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
     return response
 
 def login_required(fn):
@@ -230,7 +253,7 @@ def login():
         return redirect(url_for("login"))
     return render_template("login.html")
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("portal"))
@@ -291,8 +314,11 @@ def post_job():
             return redirect(url_for("post_job"))
         try:
             salary = float(request.form.get("salary") or 0)
+            if salary < 0 or salary > 1_000_000_000:
+                raise ValueError
         except ValueError:
-            salary = 0
+            flash("Enter a valid, non-negative salary amount.")
+            return redirect(url_for("post_job"))
         with database() as db:
             db.execute(
                 """INSERT INTO jobs
