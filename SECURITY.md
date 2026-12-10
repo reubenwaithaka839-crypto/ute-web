@@ -20,7 +20,7 @@ Do not publish exploit details, credentials, personal information, or sensitive 
 
 ## Known limitations — do not launch until resolved
 
-- SQLite-backed throttling is not a distributed rate limiter and requires review behind the hosting provider's proxy.
+- Database-backed throttling shares counts when app instances use the same PostgreSQL database, but relies on `REMOTE_ADDR`; validate trusted proxy/client-IP handling and consider atomic Redis-backed limits.
 - There is no email verification, account recovery, or administrator MFA.
 - There is no secure CV/document upload and malware-scanning pipeline.
 - Production database migration, backups, restore tests, monitoring, and incident response are not complete.
