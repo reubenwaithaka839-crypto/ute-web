@@ -151,9 +151,9 @@
         <div class="container">
             <a class="navbar-brand" href="/dashboard"><i class="fas fa-network-wired"></i> RW PRESTIGE SYSTEM</a>
             <div class="navbar-nav ms-auto">
-                <span class="nav-link">God Admin: <strong style="color:var(--accent-green)">REUBEN</strong></span>
+                <span class="nav-link">Administrator: <strong style="color:var(--accent-green)">{{ session.username }}</strong></span>
                 <a class="nav-link" href="/dashboard">Exit Chamber</a>
-                <a class="nav-link text-danger" href="/logout">Terminate Session</a>
+                <form method="POST" action="{{ url_for('logout') }}" class="m-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-link text-danger bg-transparent border-0">Terminate Session</button></form>
             </div>
         </div>
     </nav>
@@ -198,23 +198,7 @@
             <div class="col-md-12">
                 <div class="section-header"><i class="fas fa-user-plus"></i> Grant New Clearance</div>
                 <div class="p-3" style="background: var(--panel-bg); border-radius: 8px; border: 1px solid #334155;">
-                    <form action="/admin/grant_admin_access" method="POST" class="row g-3 align-items-end"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <div class="col-md-4">
-                            <label class="form-label text-muted">Select User</label>
-                            <select name="username" class="form-select form-control">
-                                {% for user in potential_admins %}
-                                    <option value="{{ user.username }}">{{ user.username }} ({{ user.role }})</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-muted">Set Admin Password</label>
-                            <input type="text" name="new_password" class="form-control" placeholder="Enter secure password" required>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-neon w-100"><i class="fas fa-check"></i> Authorize Admin</button>
-                        </div>
-                    </form>
+                    <p class="text-muted mb-0">Administrator promotion is disabled until multi-factor authentication and audit controls are implemented.</p>
                 </div>
             </div>
         </div>
@@ -247,12 +231,12 @@
                         <small>Role: {{ admin.role }} | Verified: {{ 'Yes' if admin.is_verified_business else 'No' }}</small>
                     </div>
                     <div>
-                        {% if admin.username != 'REUBEN' %}
+                        {% if admin.username != session.username %}
                         <form action="/admin/dismantle_admin/{{ admin.username }}" method="POST" style="display:inline;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-neon btn-danger-neon"><i class="fas fa-trash"></i> Revoke Access</button>
                         </form>
                         {% else %}
-                        <span class="badge bg-success">GOD ADMIN</span>
+                        <span class="badge bg-success">SIGNED-IN ADMIN</span>
                         {% endif %}
                     </div>
                 </div>
