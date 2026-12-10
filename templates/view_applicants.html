@@ -45,7 +45,7 @@
                     <p><b>EMAIL:</b> {{ app['email'] }}</p>
                     <p><b>SKILLS:</b> {{ app['skills'] }}</p>
                     {% if app['documents_url'] %}
-                    <a href="{{ app['documents_url'] }}" target="_blank" class="text-blue-400 underline block mt-2">View CV / Documents</a>
+                    <a href="{{ app['documents_url'] }}" target="_blank" rel="noopener noreferrer" class="text-blue-400 underline block mt-2">View CV / Documents</a>
                     {% endif %}
                 </div>
 
