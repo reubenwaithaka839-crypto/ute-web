@@ -141,6 +141,14 @@
       <section class="section" id="security">
         <div class="section-title"><div><h2>Security centre</h2><p>Recorded security events and administrative audit trail</p></div><span class="pill blue">LATEST 30 EVENTS</span></div>
         <article class="panel">
+          <div class="panel-head"><h3>Repeated sign-in failure signals</h3><span class="pill amber">15-MINUTE WINDOW</span></div>
+          <p class="footnote" style="margin:0 0 10px">Rule-based alerts for five or more failed sign-in attempts from one network address. Shared networks and legitimate mistakes can trigger this signal; it is not proof of an attack.</p>
+          <div class="table-wrap"><table><thead><tr><th>Network address</th><th>Failed attempts</th><th>Accounts targeted</th><th>Latest attempt</th><th>Review status</th></tr></thead><tbody>
+          {% for signal in login_risk_signals %}<tr><td><strong>{{ signal.ip_address }}</strong></td><td>{{ signal.attempts }}</td><td>{{ signal.accounts_targeted }}</td><td>{{ signal.latest_attempt }}</td><td><span class="pill amber">REVIEW</span></td></tr>{% else %}<tr><td colspan="5" class="empty">No repeated sign-in failure clusters detected in the last 15 minutes.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">No automatic blocking or account action is taken by this signal. The existing login rate limit remains a separate protective control.</p>
+        </article>
+        <article class="panel">
           <div class="panel-head"><h3>Recent security activity</h3><span class="panel-note">Database audit log</span></div>
           <div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Account</th><th>Event</th><th>Recorded details</th></tr></thead><tbody>
           {% for log in security_alerts %}<tr><td>{{ log.timestamp }}</td><td>{{ log.username or 'System' }}</td><td><span class="pill">{{ log.action }}</span></td><td class="security">{{ log.details }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No security events have been recorded.</td></tr>{% endfor %}
