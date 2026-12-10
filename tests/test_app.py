@@ -19,11 +19,18 @@ import app as ute_app
 
 @pytest.fixture(autouse=True)
 def clean_database():
-    try:
-        os.remove(_TEST_DB)
-    except FileNotFoundError:
-        pass
-    ute_app.init_db()
+    if ute_app.DATABASE_URL:
+        with ute_app.database() as db:
+            db.execute(
+                "TRUNCATE TABLE messages, transactions, applications, jobs, users, security_logs, auth_attempts RESTART IDENTITY CASCADE"
+            )
+        ute_app.init_db()
+    else:
+        try:
+            os.remove(_TEST_DB)
+        except FileNotFoundError:
+            pass
+        ute_app.init_db()
     ute_app.app.config.update(TESTING=True, SECRET_KEY="test-secret")
     yield
 
