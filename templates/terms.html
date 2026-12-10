@@ -14,7 +14,7 @@
     <p><strong>8. Account security.</strong> Keep your password private and notify UTE if you suspect unauthorised access. UTE may restrict accounts involved in fraud or misuse, subject to applicable law.</p>
     <p><strong>9. Changes and contact.</strong> These introductory terms may be updated as the service develops. Contact UTE through the official contact details published on the service for questions or complaints.</p>
   </div>
-  <form method="POST" class="mt-8">
+  <form method="POST" class="mt-8"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label class="flex items-start gap-3 mb-5 text-gray-300">
       <input type="checkbox" required class="mt-1">
       <span>I have read and agree to these account terms.</span>
