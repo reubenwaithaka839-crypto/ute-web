@@ -72,7 +72,7 @@ def test_home_and_terms_pages_render(client):
 def test_registration_hashes_password_and_login_works(client):
     with client.session_transaction() as session:
         session["terms_accepted"] = True
-    response = client.post("/register", data={
+    response = post_form(client, "/register", {
         "username": "new-seeker",
         "email": "seeker@example.test",
         "contacts": "0700000000",
@@ -94,7 +94,7 @@ def test_registration_hashes_password_and_login_works(client):
 def test_employer_can_post_job_and_employee_cannot(client):
     add_user("employer-one", "employer")
     login(client, "employer-one")
-    response = client.post("/post_job", data={
+    response = post_form(client, "/post_job", {
         "title": "Junior Python Developer",
         "description": "Entry-level role",
         "salary": "45000",
@@ -126,7 +126,7 @@ def test_employee_can_apply_once(client):
     add_user("applicant-one", "employee")
     login(client, "applicant-one")
     assert client.get(f"/apply/{job_id}").status_code == 200
-    response = client.post(f"/apply/{job_id}", data={
+    response = post_form(client, f"/apply/{job_id}", {
         "full_name": "Test Applicant",
         "age": "24",
         "phone": "0700000000",
@@ -134,7 +134,7 @@ def test_employee_can_apply_once(client):
         "skills": "Testing, Python",
     })
     assert response.status_code == 302
-    duplicate = client.post(f"/apply/{job_id}", data={
+    duplicate = post_form(client, f"/apply/{job_id}", {
         "full_name": "Test Applicant",
         "age": "24",
         "phone": "0700000000",
@@ -154,7 +154,7 @@ def test_admin_area_is_restricted_and_admin_can_open_it(client):
     add_user("ordinary-user", "employee")
     login(client, "ordinary-user")
     assert client.get("/admin_chamber").status_code == 403
-    client.get("/logout")
+    post_form(client, "/logout")
     login(client, "test-admin", "test-admin-password-long")
     assert client.get("/admin_chamber").status_code == 200
 
@@ -179,10 +179,10 @@ def test_employer_can_review_applicants_and_chat_is_private(client):
 
     login(client, "hiring-company")
     assert client.get(f"/view_applicants/{job_id}").status_code == 200
-    response = client.post(f"/handle_applicant/{application_id}/accept")
+    response = post_form(client, f"/handle_applicant/{application_id}/accept")
     assert response.status_code == 302
     assert client.get(f"/chat/app-{application_id}").status_code == 200
-    client.post(f"/chat/app-{application_id}", data={"message": "Hello candidate"})
+    post_form(client, f"/chat/app-{application_id}", {"message": "Hello candidate"})
 
     client.get("/logout")
     login(client, "candidate-one")
