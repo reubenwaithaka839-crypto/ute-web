@@ -598,12 +598,7 @@ def verify_business(user_id):
 @app.route("/admin/delete_user/<target_user>", methods=["POST"])
 @admin_required
 def delete_user(target_user):
-    if target_user == session.get("username"):
-        flash("You cannot delete your own signed-in account.")
-        return redirect(url_for("admin_panel"))
-    with database() as db:
-        db.execute("DELETE FROM users WHERE username=? AND is_admin=0", (target_user,))
-    flash("User removed if the account was eligible.")
+    flash("Account deletion is disabled until a privacy-compliant retention, export, and deletion workflow is implemented.")
     return redirect(url_for("admin_panel"))
 
 @app.route("/admin/grant_admin_access", methods=["POST"])
