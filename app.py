@@ -5,6 +5,8 @@ import hmac
 from functools import wraps
 from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
+import re
 
 from flask import (
     Flask, abort, flash, redirect, render_template,
@@ -44,6 +46,56 @@ def protect_state_changes():
         expected = session.get("_csrf_token", "")
         if not expected or not submitted or not hmac.compare_digest(submitted, expected):
             abort(400, description="The form expired or could not be verified. Please reload and try again.")
+
+@app.before_request
+def refresh_authenticated_session():
+    username = session.get("username")
+    if username:
+        with database() as db:
+            user = db.execute(
+                "SELECT username, role, is_admin FROM users WHERE username=?",
+                (username,),
+            ).fetchone()
+        if user is None:
+            session.clear()
+        else:
+            session["role"] = user["role"]
+            session["is_admin"] = bool(user["is_admin"])
+
+def request_ip():
+    return request.remote_addr or "unknown"
+
+def rate_limit_exceeded(action, limit, minutes):
+    with database() as db:
+        row = db.execute(
+            """SELECT COUNT(*) AS total FROM auth_attempts
+            WHERE action=? AND ip_address=?
+            AND created_at >= datetime('now', ?)""",
+            (action, request_ip(), f"-{minutes} minutes"),
+        ).fetchone()
+    return row["total"] >= limit
+
+def record_auth_attempt(action, username=""):
+    with database() as db:
+        db.execute(
+            "INSERT INTO auth_attempts(action,ip_address,username) VALUES(?,?,?)",
+            (action, request_ip(), username[:80]),
+        )
+
+def clear_auth_attempts(action):
+    with database() as db:
+        db.execute(
+            "DELETE FROM auth_attempts WHERE action=? AND ip_address=?",
+            (action, request_ip()),
+        )
+
+def valid_https_url(value):
+    if not value:
+        return True
+    if len(value) > 2048:
+        return False
+    parsed = urlsplit(value.strip())
+    return parsed.scheme == "https" and bool(parsed.netloc) and not parsed.username and not parsed.password
 
 DB_PATH = os.environ.get("DB_PATH", str(Path(__file__).with_name("ute.db")))
 
@@ -137,6 +189,15 @@ def init_db():
             details TEXT DEFAULT '',
             timestamp TEXT DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS auth_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            action TEXT NOT NULL,
+            ip_address TEXT NOT NULL,
+            username TEXT DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_auth_attempts_lookup
+            ON auth_attempts(action, ip_address, created_at);
         """)
         admin_name = os.environ.get("UTE_ADMIN_USERNAME")
         admin_password = os.environ.get("UTE_ADMIN_PASSWORD")
@@ -158,7 +219,11 @@ init_db()
 @app.after_request
 def security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    if is_production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if session.get("username"):
@@ -209,14 +274,23 @@ def register():
     if not session.get("terms_accepted"):
         return redirect(url_for("terms"))
     if request.method == "POST":
+        if rate_limit_exceeded("register", 3, 60):
+            abort(429, description="Too many registration attempts. Please try again later.")
+        record_auth_attempt("register")
         username = request.form.get("username", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         role = request.form.get("role", "employee")
         if role not in ("employee", "employer"):
             role = "employee"
-        if not username or not email or len(password) < 10:
-            flash("Enter a username, valid email, and password of at least 10 characters.")
+        if (not re.fullmatch(r"[A-Za-z0-9_-]{3,32}", username)
+                or len(email) > 254
+                or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
+                or not 12 <= len(password) <= 256):
+            flash("Use a 3–32 character username, valid email, and password of 12–256 characters.")
+            return redirect(url_for("register"))
+        if len(request.form.get("contacts", "")) > 40 or len(request.form.get("business_reg_no", "")) > 80:
+            flash("One or more account fields are too long.")
             return redirect(url_for("register"))
         try:
             with database() as db:
@@ -240,15 +314,20 @@ def register():
 def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
+        if rate_limit_exceeded("login", 5, 15):
+            abort(429, description="Too many sign-in attempts. Please wait 15 minutes and try again.")
         with database() as db:
             user = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
-        if user and check_password_hash(user["passcode"], request.form.get("password", "")):
+        password = request.form.get("password", "")
+        if user and len(password) <= 256 and check_password_hash(user["passcode"], password):
+            clear_auth_attempts("login")
             session.clear()
             session.permanent = True
             session["username"] = user["username"]
             session["role"] = user["role"]
             session["is_admin"] = bool(user["is_admin"])
             return redirect(url_for("dashboard"))
+        record_auth_attempt("login", username)
         flash("Invalid username or password.")
         return redirect(url_for("login"))
     return render_template("login.html")
@@ -309,6 +388,12 @@ def post_job():
         abort(403)
     if request.method == "POST":
         title = request.form.get("title", "").strip()
+        description = request.form.get("description", "").strip()
+        location = request.form.get("location", "").strip()
+        skills_required = request.form.get("skills_required", "").strip()
+        if not title or len(title) > 120 or len(description) > 10000 or len(location) > 160 or len(skills_required) > 2000:
+            flash("Please check the job title and ensure all job details are within the allowed length.")
+            return redirect(url_for("post_job"))
         if not title:
             flash("A job title is required.")
             return redirect(url_for("post_job"))
@@ -324,8 +409,8 @@ def post_job():
                 """INSERT INTO jobs
                 (title,description,salary,poster,location,skills_required,deadline,job_contacts)
                 VALUES (?,?,?,?,?,?,?,?)""",
-                (title, request.form.get("description", ""), salary, session["username"],
-                 request.form.get("location", ""), request.form.get("skills_required", ""),
+                (title, description, salary, session["username"],
+                 location, skills_required,
                  request.form.get("deadline", ""), request.form.get("job_contacts", "")),
             )
         flash("Job posted.")
@@ -343,19 +428,33 @@ def apply_job(job_id):
         if not job:
             abort(404)
         if request.method == "POST":
+            full_name = request.form.get("full_name", "").strip()
+            age_value = request.form.get("age", "").strip()
+            document_url = request.form.get("documents_url", "").strip()
+            if (not full_name or len(full_name) > 120 or len(request.form.get("phone", "")) > 40
+                    or len(request.form.get("skills", "")) > 3000
+                    or not valid_https_url(document_url)):
+                flash("Please check your application details. Document links must use HTTPS.")
+                return redirect(url_for("apply_job", job_id=job_id))
             try:
+                age = int(age_value) if age_value else None
+                if age is not None and not 16 <= age <= 100:
+                    raise ValueError
                 db.execute(
                     """INSERT INTO applications
                     (job_id,applicant_username,full_name,age,gender,phone,email,photo_url,skills,documents_url)
                     VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                    (job_id, session["username"], request.form.get("full_name", ""),
-                     request.form.get("age") or None, request.form.get("gender", ""),
+                    (job_id, session["username"], full_name,
+                     age, request.form.get("gender", ""),
                      request.form.get("phone", ""), request.form.get("email", ""),
-                     request.form.get("photo_url", ""), request.form.get("skills", ""),
-                     request.form.get("documents_url", "")),
+                     "", request.form.get("skills", ""),
+                     document_url),
                 )
                 db.execute("UPDATE users SET skills=? WHERE username=?",
                            (request.form.get("skills", ""), session["username"]))
+            except ValueError:
+                flash("Enter a valid age.")
+                return redirect(url_for("apply_job", job_id=job_id))
             except sqlite3.IntegrityError:
                 flash("You have already applied for this job.")
                 return redirect(url_for("dashboard"))
@@ -501,6 +600,10 @@ def dismantle_admin(target_user):
 @app.errorhandler(403)
 def forbidden(_error):
     return "You do not have permission to access this page.", 403
+
+@app.errorhandler(429)
+def too_many_requests(_error):
+    return "Too many attempts. Please wait and try again later.", 429
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
