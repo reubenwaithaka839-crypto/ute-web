@@ -188,7 +188,11 @@
                                 <small class="badge bg-dark border border-secondary">Skills: {{ job.skills_required }}</small>
                             </div>
                             <div class="mt-3 mt-md-0">
+                                {% if session.get('role') == 'employee' %}
                                 <a href="/apply/{{ job.id }}" class="btn btn-cyber-outline">Apply Now</a>
+                                {% elif job.poster == session.get('username') or session.get('is_admin') %}
+                                <a href="/view_applicants/{{ job.id }}" class="btn btn-cyber-outline">Review Applicants</a>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
