@@ -12,7 +12,7 @@ The workflow is advisory at this stage: scan steps are allowed to finish and upl
 
 ## Admin command-centre status
 
-The Admin Command Centre currently displays database-backed account, employment, transaction and application security-log information. It also shows a deterministic early-warning signal for five or more failed sign-in attempts from one network address in a rolling 15-minute window. This signal is for human review only; shared networks and legitimate mistakes can trigger it. The Intelligence section is an honest capability roadmap, not a live AI feed.
+The Admin Command Centre currently displays database-backed account, employment, transaction and application security-log information. It also shows a deterministic early-warning signal for five or more failed sign-in attempts from one network address in a rolling 15-minute window. This signal is for human review only; shared networks and legitimate mistakes can trigger it. The application currently reads the remote address from the request environment; behind Render or another reverse proxy this may be a proxy address rather than the end user's address. Validate trusted proxy configuration before relying on IP-based thresholds or treating the address as attribution. The Intelligence section is an honest capability roadmap, not a live AI feed.
 
 The following capabilities are **not yet active**:
 
@@ -38,6 +38,7 @@ Do not describe these as active until the relevant data pipeline, alerting, acce
 ## Security response principles
 
 - Treat a fraud signal as a lead, not proof.
+- Do not trust forwarded client-IP headers unless the proxy chain is explicitly configured and restricted to known trusted proxies.
 - Preserve relevant audit evidence and limit who can view it.
 - Do not expose CVs, identity documents or credentials to third-party AI services without an approved privacy and security design.
 - Require owner or designated human approval for sensitive administrative actions.
