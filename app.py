@@ -63,7 +63,7 @@ def refresh_authenticated_session():
     if username:
         with database() as db:
             user = db.execute(
-                "SELECT username, role, is_admin FROM users WHERE username=?",
+                "SELECT username, role, is_admin, is_owner FROM users WHERE username=?",
                 (username,),
             ).fetchone()
         if user is None:
@@ -71,6 +71,7 @@ def refresh_authenticated_session():
         else:
             session["role"] = user["role"]
             session["is_admin"] = bool(user["is_admin"])
+            session["is_owner"] = bool(user["is_owner"])
 
 def request_ip():
     return request.remote_addr or "unknown"
@@ -188,6 +189,7 @@ def init_db():
             passcode TEXT NOT NULL,
             role TEXT NOT NULL CHECK(role IN ('employee','employer','admin')),
             is_admin INTEGER NOT NULL DEFAULT 0,
+            is_owner INTEGER NOT NULL DEFAULT 0,
             location TEXT DEFAULT '',
             bio_or_company TEXT DEFAULT '',
             skills TEXT DEFAULT '',
@@ -270,6 +272,17 @@ def init_db():
             schema = schema.replace("TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP", "TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP")
             schema = schema.replace("TEXT DEFAULT CURRENT_TIMESTAMP", "TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP")
         db.executescript(schema)
+        # Backward-compatible owner-column migration for existing databases.
+        if DATABASE_URL:
+            owner_column = db.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name='users' AND column_name='is_owner'"
+            ).fetchone()
+            if not owner_column:
+                db.execute("ALTER TABLE users ADD COLUMN is_owner INTEGER NOT NULL DEFAULT 0")
+        else:
+            user_columns = {row["name"] for row in db.execute("PRAGMA table_info(users)").fetchall()}
+            if "is_owner" not in user_columns:
+                db.execute("ALTER TABLE users ADD COLUMN is_owner INTEGER NOT NULL DEFAULT 0")
         admin_name = os.environ.get("UTE_ADMIN_USERNAME")
         admin_password = os.environ.get("UTE_ADMIN_PASSWORD")
         if admin_name and admin_password:
@@ -285,15 +298,15 @@ def init_db():
                 # Treat the configured Render credentials as the source of truth.
                 # This also repairs an admin password changed after the first DB initialization.
                 db.execute(
-                    """UPDATE users SET passcode=?, role='admin', is_admin=1,
+                    """UPDATE users SET passcode=?, role='admin', is_admin=1, is_owner=1,
                     is_verified_business=1 WHERE username=?""",
                     (generate_password_hash(admin_password), admin_name),
                 )
             else:
                 db.execute(
                     """INSERT INTO users
-                    (username,email,passcode,role,is_admin,is_verified_business)
-                    VALUES (?,?,?,?,1,1)""",
+                    (username,email,passcode,role,is_admin,is_owner,is_verified_business)
+                    VALUES (?,?,?,?,1,1,1)""",
                     (admin_name, os.environ.get("UTE_ADMIN_EMAIL", "admin@localhost"),
                      generate_password_hash(admin_password), "admin"),
                 )
@@ -320,6 +333,21 @@ def login_required(fn):
     def wrapped(*args, **kwargs):
         if not session.get("username"):
             return redirect(url_for("login"))
+        return fn(*args, **kwargs)
+    return wrapped
+
+def owner_required(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        if not session.get("username"):
+            return redirect(url_for("login"))
+        if not session.get("is_owner"):
+            with database() as db:
+                db.execute(
+                    "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
+                    (session.get("username"), "UNAUTHORIZED_OWNER_ACTION", request.path),
+                )
+            abort(403)
         return fn(*args, **kwargs)
     return wrapped
 
@@ -409,6 +437,7 @@ def login():
             session["username"] = user["username"]
             session["role"] = user["role"]
             session["is_admin"] = bool(user["is_admin"])
+            session["is_owner"] = bool(user["is_owner"])
             return redirect(url_for("dashboard"))
         record_auth_attempt("login", username)
         flash("Invalid username or password.")
@@ -650,42 +679,91 @@ def history():
 def admin_panel():
     with database() as db:
         users_count = db.execute("SELECT COUNT(*) AS count FROM users").fetchone()["count"]
+        employee_count = db.execute("SELECT COUNT(*) AS count FROM users WHERE role='employee'").fetchone()["count"]
+        employer_count = db.execute("SELECT COUNT(*) AS count FROM users WHERE role='employer'").fetchone()["count"]
+        jobs_count = db.execute("SELECT COUNT(*) AS count FROM jobs").fetchone()["count"]
+        active_jobs = db.execute("SELECT COUNT(*) AS count FROM jobs WHERE status='active'").fetchone()["count"]
+        applications_count = db.execute("SELECT COUNT(*) AS count FROM applications").fetchone()["count"]
+        transaction_summary = db.execute(
+            "SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS volume FROM transactions"
+        ).fetchone()
+        recent_transactions = db.execute(
+            "SELECT * FROM transactions ORDER BY timestamp DESC LIMIT 20"
+        ).fetchall()
         pending_businesses = db.execute(
-            "SELECT * FROM users WHERE role='employer' AND is_verified_business=0"
+            "SELECT * FROM users WHERE role='employer' AND is_verified_business=0 ORDER BY created_at DESC"
         ).fetchall()
-        all_admins = db.execute("SELECT * FROM users WHERE is_admin=1").fetchall()
+        all_admins = db.execute(
+            "SELECT username,email,is_owner,created_at FROM users WHERE is_admin=1 ORDER BY is_owner DESC, username"
+        ).fetchall()
         security_alerts = db.execute(
-            "SELECT * FROM security_logs ORDER BY timestamp DESC LIMIT 50"
+            "SELECT * FROM security_logs ORDER BY timestamp DESC LIMIT 30"
         ).fetchall()
-        potential_admins = db.execute(
-            "SELECT * FROM users WHERE is_admin=0 ORDER BY username"
-        ).fetchall()
-    return render_template("admin_pannel.html", users_count=users_count,
-                           pending_businesses=pending_businesses, all_admins=all_admins,
-                           security_alerts=security_alerts, potential_admins=potential_admins)
+    return render_template(
+        "admin_pannel.html", users_count=users_count, employee_count=employee_count,
+        employer_count=employer_count, jobs_count=jobs_count, active_jobs=active_jobs,
+        applications_count=applications_count, transaction_summary=transaction_summary,
+        recent_transactions=recent_transactions, pending_businesses=pending_businesses,
+        all_admins=all_admins, security_alerts=security_alerts,
+    )
+
+@app.route("/admin/grant_admin_access", methods=["POST"])
+@owner_required
+def grant_admin_access():
+    username = request.form.get("username", "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,32}", username):
+        flash("Enter a valid existing UTE username.")
+        return redirect(url_for("admin_panel"))
+    with database() as db:
+        target = db.execute(
+            "SELECT username,is_admin,is_owner FROM users WHERE username=?", (username,)
+        ).fetchone()
+        if not target:
+            flash("That account does not exist. Ask the person to register first.")
+        elif target["is_admin"]:
+            flash("That account already has administrator access.")
+        else:
+            db.execute("UPDATE users SET role='admin',is_admin=1 WHERE username=?", (username,))
+            db.execute(
+                "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
+                (session["username"], "ADMIN_ACCESS_GRANTED", username),
+            )
+            flash("Administrator access granted. The new admin must sign in again.")
+    return redirect(url_for("admin_panel"))
+
+@app.route("/admin/dismantle_admin/<target_user>", methods=["POST"])
+@owner_required
+def dismantle_admin(target_user):
+    if target_user == session.get("username"):
+        flash("The owner cannot remove their own access here.")
+        return redirect(url_for("admin_panel"))
+    with database() as db:
+        target = db.execute(
+            "SELECT username,is_admin,is_owner FROM users WHERE username=?", (target_user,)
+        ).fetchone()
+        if not target or not target["is_admin"]:
+            flash("Administrator account not found.")
+        elif target["is_owner"]:
+            flash("The founder/owner account is protected.")
+        else:
+            db.execute("UPDATE users SET is_admin=0,role='employee' WHERE username=?", (target_user,))
+            db.execute(
+                "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
+                (session["username"], "ADMIN_ACCESS_REVOKED", target_user),
+            )
+            flash("Administrator access revoked.")
+    return redirect(url_for("admin_panel"))
 
 @app.route("/admin/verify_business/<int:user_id>", methods=["POST"])
 @admin_required
 def verify_business(user_id):
-    flash("Business verification is disabled until supporting documents and a formal review workflow are implemented.")
+    flash("Business verification remains locked until supporting documents and a formal human-review workflow are implemented.")
     return redirect(url_for("admin_panel"))
 
 @app.route("/admin/delete_user/<target_user>", methods=["POST"])
 @admin_required
 def delete_user(target_user):
-    flash("Account deletion is disabled until a privacy-compliant retention, export, and deletion workflow is implemented.")
-    return redirect(url_for("admin_panel"))
-
-@app.route("/admin/grant_admin_access", methods=["POST"])
-@admin_required
-def grant_admin_access():
-    flash("Admin promotion is disabled until multi-factor authentication and audit controls are configured.")
-    return redirect(url_for("admin_panel"))
-
-@app.route("/admin/dismantle_admin/<target_user>", methods=["POST"])
-@admin_required
-def dismantle_admin(target_user):
-    flash("Admin role changes are disabled pending additional security controls.")
+    flash("Account deletion remains locked until privacy-compliant export, retention and deletion safeguards are implemented.")
     return redirect(url_for("admin_panel"))
 
 @app.errorhandler(403)
