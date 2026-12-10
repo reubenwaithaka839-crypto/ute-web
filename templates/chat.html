@@ -7,7 +7,7 @@
             <p><strong>[{{ msg.sender }}]:</strong> {{ msg.text }}</p>
         {% endfor %}
     </div>
-    <form method="POST">
+    <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div style="display: flex; gap: 10px;">
             <input type="text" name="message" placeholder="Enter secure message..." required>
             <button type="submit" class="btn">SEND</button>
