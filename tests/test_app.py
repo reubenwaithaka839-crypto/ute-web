@@ -180,6 +180,23 @@ def test_admin_area_is_restricted_and_admin_can_open_it(client):
 
 
 
+def test_admin_sees_repeated_failed_login_signal(client):
+    client.environ_base["REMOTE_ADDR"] = "198.51.100.24"
+    for _ in range(5):
+        response = login(client, "unknown-target", "incorrect-password")
+        assert response.status_code == 302
+
+    # Sign in from a separate test address so the first address's rate limit
+    # does not prevent the administrator from reviewing the signal.
+    client.environ_base["REMOTE_ADDR"] = "203.0.113.10"
+    login(client, "test-admin", "test-admin-password-long")
+    response = client.get("/admin_chamber")
+    assert response.status_code == 200
+    assert b"Repeated sign-in failure signals" in response.data
+    assert b"198.51.100.24" in response.data
+    assert b"5" in response.data
+
+
 def test_employer_can_review_applicants_and_chat_is_private(client):
     add_user("hiring-company", "employer")
     add_user("candidate-one", "employee")
