@@ -424,11 +424,15 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        identifier = request.form.get("username", "").strip()
         if rate_limit_exceeded("login", 5, 15):
             abort(429, description="Too many sign-in attempts. Please wait 15 minutes and try again.")
+        # Accept the exact username or an email address (email matching is case-insensitive).
         with database() as db:
-            user = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+            user = db.execute(
+                "SELECT * FROM users WHERE username=? OR LOWER(email)=LOWER(?)",
+                (identifier, identifier),
+            ).fetchone()
         password = request.form.get("password", "")
         if user and len(password) <= 256 and check_password_hash(user["passcode"], password):
             clear_auth_attempts("login")
@@ -439,7 +443,7 @@ def login():
             session["is_admin"] = bool(user["is_admin"])
             session["is_owner"] = bool(user["is_owner"])
             return redirect(url_for("dashboard"))
-        record_auth_attempt("login", username)
+        record_auth_attempt("login", identifier)
         flash("Invalid username or password.")
         return redirect(url_for("login"))
     return render_template("login.html")
