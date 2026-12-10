@@ -723,7 +723,7 @@ def grant_admin_access():
         elif target["is_admin"]:
             flash("That account already has administrator access.")
         else:
-            db.execute("UPDATE users SET role='admin',is_admin=1 WHERE username=?", (username,))
+            db.execute("UPDATE users SET is_admin=1 WHERE username=?", (username,))
             db.execute(
                 "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
                 (session["username"], "ADMIN_ACCESS_GRANTED", username),
@@ -746,7 +746,7 @@ def dismantle_admin(target_user):
         elif target["is_owner"]:
             flash("The founder/owner account is protected.")
         else:
-            db.execute("UPDATE users SET is_admin=0,role='employee' WHERE username=?", (target_user,))
+            db.execute("UPDATE users SET is_admin=0 WHERE username=?", (target_user,))
             db.execute(
                 "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
                 (session["username"], "ADMIN_ACCESS_REVOKED", target_user),
