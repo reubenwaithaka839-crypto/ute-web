@@ -27,7 +27,9 @@ This checklist is intentionally strict. A passing CI run is not production appro
 
 ## Data and infrastructure
 
-- [ ] Migrate from SQLite to managed PostgreSQL before accepting real user data.
+- [x] Add PostgreSQL connection support and run the same regression suite against a PostgreSQL CI service.
+- [ ] Provision managed PostgreSQL for the real environment and configure `DATABASE_URL`.
+- [ ] Add a formal versioned schema migration system and test upgrades from the recovered schema before accepting real user data.
 - [ ] Use database migrations and test upgrades from the recovered schema.
 - [ ] Configure encrypted connections and least-privilege database credentials.
 - [ ] Configure automated backups and complete a restore drill.
