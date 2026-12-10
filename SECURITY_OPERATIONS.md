@@ -1,0 +1,48 @@
+# UTE security, quality and fraud-monitoring operations
+
+## Current monitoring foundation
+
+UTE uses GitHub Actions for automated application tests. The separate `UTE security audit` workflow adds scheduled and change-triggered checks using:
+
+- **Bandit** to identify potentially risky Python code patterns in the application source.
+- **pip-audit** to check declared Python dependencies against known vulnerability advisories.
+- **GitHub Actions artifacts** to retain machine-readable scan reports for 14 days.
+
+The workflow is advisory at this stage: scan steps are allowed to finish and upload their reports even when a tool finds issues. Review the individual step outcomes and report artifacts; do not interpret a completed workflow as proof that no vulnerabilities exist.
+
+## Admin command-centre status
+
+The Admin Command Centre currently displays database-backed account, employment, transaction and application security-log information. The Intelligence section is an honest capability roadmap, not a live AI feed.
+
+The following capabilities are **not yet active**:
+
+- AI code review or AI-generated remediation.
+- Runtime application performance monitoring and error aggregation.
+- Dedicated intrusion detection or alert delivery.
+- Fraud scoring for employers, jobs or accounts.
+- Automated sanctions or account restrictions.
+
+Do not describe these as active until the relevant data pipeline, alerting, access controls and tests exist.
+
+## Safe implementation sequence
+
+1. **Collect trustworthy signals:** structured authentication events, application errors, deployment results and security scan findings. Avoid recording passwords, session cookies, CV contents, access tokens or unnecessary personal data.
+2. **Protect the event pipeline:** restrict ingestion to authenticated services, validate event schemas, rate-limit submissions, prevent log injection, and restrict dashboard access to authorized administrators.
+3. **Add deterministic detection first:** repeated failed logins, unusual account changes, duplicate job patterns and suspicious posting bursts should produce reviewable signals with timestamps and evidence.
+4. **Add AI-assisted summaries only after signal quality is established:** provide minimized, redacted evidence; require the model to distinguish facts from hypotheses and cite the event IDs it used.
+5. **Keep human approval:** never let a model alone delete accounts, reject candidates, ban employers, change permissions, move money or deploy code.
+6. **Add monitoring and alert delivery:** operational metrics, error tracking, uptime checks and notifications should be tested, monitored and documented.
+7. **Test false positives and appeals:** users need a route to challenge mistaken fraud flags. Detection thresholds should be measured before enforcement is considered.
+
+## Security response principles
+
+- Treat a fraud signal as a lead, not proof.
+- Preserve relevant audit evidence and limit who can view it.
+- Do not expose CVs, identity documents or credentials to third-party AI services without an approved privacy and security design.
+- Require owner or designated human approval for sensitive administrative actions.
+- Keep payment functionality disabled until legal, accounting, provider and reconciliation safeguards are independently reviewed.
+- Review scan findings promptly; update dependencies deliberately and run the full SQLite and PostgreSQL test suite after changes.
+
+## Known limitations
+
+A source-code scanner cannot detect every vulnerability. Dependency auditing cannot establish that the application is configured safely. Database audit logs are not a substitute for a security information and event management system, runtime detection, backups, incident response or an independent penetration test.
