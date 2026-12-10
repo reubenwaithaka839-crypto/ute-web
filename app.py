@@ -20,6 +20,8 @@ secret_key = os.environ.get("FLASK_SECRET_KEY")
 is_production = bool(os.environ.get("RENDER_EXTERNAL_URL"))
 if not secret_key and is_production:
     raise RuntimeError("FLASK_SECRET_KEY must be set in the production environment.")
+if is_production and len(secret_key or "") < 32:
+    raise RuntimeError("FLASK_SECRET_KEY must contain at least 32 characters in production.")
 app.config.update(
     SECRET_KEY=secret_key or "local-development-only-unsafe-key",
     SESSION_COOKIE_HTTPONLY=True,
@@ -210,9 +212,14 @@ def init_db():
         admin_name = os.environ.get("UTE_ADMIN_USERNAME")
         admin_password = os.environ.get("UTE_ADMIN_PASSWORD")
         if admin_name and admin_password:
+            if (not re.fullmatch(r"[A-Za-z0-9_-]{3,32}", admin_name)
+                    or len(admin_password) < 16 or len(admin_password) > 256):
+                raise RuntimeError("UTE_ADMIN_USERNAME must be 3–32 safe characters and UTE_ADMIN_PASSWORD must be 16–256 characters.")
             existing = db.execute(
-                "SELECT id FROM users WHERE username=?", (admin_name,)
+                "SELECT id, is_admin FROM users WHERE username=?", (admin_name,)
             ).fetchone()
+            if existing and not existing["is_admin"]:
+                raise RuntimeError("UTE_ADMIN_USERNAME already belongs to a non-admin account. Choose a dedicated admin username.")
             if not existing:
                 db.execute(
                     """INSERT INTO users
