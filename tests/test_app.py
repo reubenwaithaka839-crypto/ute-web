@@ -1,6 +1,7 @@
 import os
 import tempfile
 from pathlib import Path
+import sys
 
 import pytest
 from werkzeug.security import generate_password_hash
@@ -11,6 +12,7 @@ os.environ["FLASK_SECRET_KEY"] = "test-secret-key-not-for-production"
 os.environ["UTE_ADMIN_USERNAME"] = "test-admin"
 os.environ["UTE_ADMIN_PASSWORD"] = "test-admin-password-long"
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app as ute_app
 
 
