@@ -337,6 +337,45 @@ def apply_job(job_id):
             return render_template("apply_job.html", job=job)
     return redirect(url_for("apply_success"))
 
+@app.route("/view_applicants/<int:job_id>")
+@login_required
+def view_applicants(job_id):
+    with database() as db:
+        job = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        if not job:
+            abort(404)
+        if job["poster"] != session.get("username") and not session.get("is_admin"):
+            abort(403)
+        applicants = db.execute(
+            "SELECT * FROM applications WHERE job_id=? ORDER BY timestamp DESC",
+            (job_id,),
+        ).fetchall()
+    return render_template("view_applicants.html", job=job, applicants=applicants)
+
+@app.route("/handle_applicant/<int:application_id>/<action>", methods=["POST"])
+@login_required
+def handle_applicant(application_id, action):
+    if action not in ("accept", "reject"):
+        abort(404)
+    new_status = "Accepted" if action == "accept" else "Rejected"
+    with database() as db:
+        application = db.execute(
+            """SELECT a.id, a.job_id, j.poster
+            FROM applications a JOIN jobs j ON j.id=a.job_id
+            WHERE a.id=?""",
+            (application_id,),
+        ).fetchone()
+        if not application:
+            abort(404)
+        if application["poster"] != session.get("username") and not session.get("is_admin"):
+            abort(403)
+        db.execute(
+            "UPDATE applications SET status=? WHERE id=?",
+            (new_status, application_id),
+        )
+    flash("Applicant status updated.")
+    return redirect(url_for("view_applicants", job_id=application["job_id"]))
+
 @app.route("/apply_success")
 @login_required
 def apply_success():
@@ -345,7 +384,23 @@ def apply_success():
 @app.route("/chat/<room_id>", methods=["GET", "POST"])
 @login_required
 def chat(room_id):
+    if not room_id.startswith("app-") or not room_id[4:].isdigit():
+        abort(404)
+    application_id = int(room_id[4:])
+    room_id = f"app-{application_id}"
     with database() as db:
+        application = db.execute(
+            """SELECT a.id, a.applicant_username, a.status, j.poster
+            FROM applications a JOIN jobs j ON j.id=a.job_id
+            WHERE a.id=?""",
+            (application_id,),
+        ).fetchone()
+        if not application or application["status"] != "Accepted":
+            abort(404)
+        if session["username"] not in (
+            application["poster"], application["applicant_username"]
+        ):
+            abort(403)
         if request.method == "POST":
             message = request.form.get("message", "").strip()
             if message:
