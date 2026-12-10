@@ -67,7 +67,7 @@ pytest -q
 - Rotate any credentials that were ever committed to the public repository history.
 - Set a unique production `FLASK_SECRET_KEY`.
 - Use HTTPS and secure cookies in production.
-- Add CSRF protection to every state-changing form.
+- CSRF protection is now enabled for state-changing requests and forms on this recovery branch; keep the regression tests passing as forms are added.
 - Add rate limiting, account recovery, email verification, and multi-factor authentication for administrators.
 - Review every role and object-level permission, especially messages, applicant records, CVs, and employer data.
 - Add privacy notices, retention/deletion processes, and secure document uploads.
