@@ -42,13 +42,31 @@ def add_user(username, role, password="test-password-long", is_admin=0):
         )
 
 
+def csrf_token(client):
+    with client.session_transaction() as session:
+        token = session.get("_csrf_token")
+    if not token:
+        client.get("/login")
+        with client.session_transaction() as session:
+            token = session.get("_csrf_token")
+    return token
+
+
+def post_form(client, path, data=None):
+    payload = dict(data or {})
+    payload["csrf_token"] = csrf_token(client)
+    return client.post(path, data=payload)
+
+
 def login(client, username, password="test-password-long"):
-    return client.post("/login", data={"username": username, "password": password})
+    client.get("/login")
+    return post_form(client, "/login", {"username": username, "password": password})
 
 
 def test_home_and_terms_pages_render(client):
     assert client.get("/").status_code == 200
     assert client.get("/terms").status_code == 200
+    assert client.post("/logout").status_code == 400
 
 
 def test_registration_hashes_password_and_login_works(client):
@@ -91,7 +109,7 @@ def test_employer_can_post_job_and_employee_cannot(client):
         ).fetchone()
     assert job["title"] == "Junior Python Developer"
 
-    client.get("/logout")
+    post_form(client, "/logout")
     add_user("job-seeker", "employee")
     login(client, "job-seeker")
     assert client.get("/post_job").status_code == 403
