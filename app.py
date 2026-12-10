@@ -281,7 +281,15 @@ def init_db():
             ).fetchone()
             if existing and not existing["is_admin"]:
                 raise RuntimeError("UTE_ADMIN_USERNAME already belongs to a non-admin account. Choose a dedicated admin username.")
-            if not existing:
+            if existing:
+                # Treat the configured Render credentials as the source of truth.
+                # This also repairs an admin password changed after the first DB initialization.
+                db.execute(
+                    """UPDATE users SET passcode=?, role='admin', is_admin=1,
+                    is_verified_business=1 WHERE username=?""",
+                    (generate_password_hash(admin_password), admin_name),
+                )
+            else:
                 db.execute(
                     """INSERT INTO users
                     (username,email,passcode,role,is_admin,is_verified_business)
