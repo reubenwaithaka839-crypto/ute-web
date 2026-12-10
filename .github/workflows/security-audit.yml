@@ -34,10 +34,8 @@ jobs:
           pip install -r requirements.txt
           pip install bandit pip-audit
       - name: Scan Python source with Bandit
-        continue-on-error: true
         run: bandit -r app.py ute.py mpesa.py -f json -o bandit-report.json
       - name: Audit installed dependencies
-        continue-on-error: true
         run: pip-audit -r requirements.txt --format json --output pip-audit-report.json
       - name: Upload security reports
         if: always()
