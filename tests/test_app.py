@@ -184,10 +184,10 @@ def test_employer_can_review_applicants_and_chat_is_private(client):
     assert client.get(f"/chat/app-{application_id}").status_code == 200
     post_form(client, f"/chat/app-{application_id}", {"message": "Hello candidate"})
 
-    client.get("/logout")
+    post_form(client, "/logout")
     login(client, "candidate-one")
     assert client.get(f"/chat/app-{application_id}").status_code == 200
 
-    client.get("/logout")
+    post_form(client, "/logout")
     login(client, "unrelated-user")
     assert client.get(f"/chat/app-{application_id}").status_code == 403
