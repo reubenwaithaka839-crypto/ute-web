@@ -3,7 +3,7 @@
 <div class="flex justify-center items-center min-h-[80vh]">
   <div class="card-cyber w-full max-w-lg border-t-4 border-[#00F3FF]">
     <h2 class="font-tech text-3xl text-center text-[#00F3FF] mb-8 tracking-widest">CREATE YOUR UTE ACCOUNT</h2>
-    <form method="POST">
+    <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div><label class="block text-gray-400 mb-2">USERNAME</label><input type="text" name="username" required class="input-cyber"></div>
         <div><label class="block text-gray-400 mb-2">EMAIL</label><input type="email" name="email" required class="input-cyber"></div>
