@@ -1,1 +1,28 @@
-
+{% extends "base.html" %}
+{% block content %}
+<div class="flex justify-center items-center min-h-[80vh]">
+  <div class="card-cyber w-full max-w-lg border-t-4 border-[#00F3FF]">
+    <h2 class="font-tech text-3xl text-center text-[#00F3FF] mb-8 tracking-widest">CREATE YOUR UTE ACCOUNT</h2>
+    <form method="POST">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div><label class="block text-gray-400 mb-2">USERNAME</label><input type="text" name="username" required class="input-cyber"></div>
+        <div><label class="block text-gray-400 mb-2">EMAIL</label><input type="email" name="email" required class="input-cyber"></div>
+      </div>
+      <div class="mb-4"><label class="block text-gray-400 mb-2">CONTACT</label><input type="text" name="contacts" required class="input-cyber"></div>
+      <div class="mb-4"><label class="block text-gray-400 mb-2">ACCOUNT TYPE</label>
+        <select name="role" id="role-select" class="input-cyber">
+          <option value="employee">JOB SEEKER</option><option value="employer">EMPLOYER</option>
+        </select>
+      </div>
+      <div class="mb-4" id="biz-reg-group" style="display:none"><label class="block text-gray-400 mb-2">BUSINESS REGISTRATION NUMBER</label><input type="text" name="business_reg_no" class="input-cyber"></div>
+      <div class="mb-6"><label class="block text-gray-400 mb-2">PASSWORD (10+ CHARACTERS)</label><input type="password" name="password" minlength="10" required class="input-cyber"></div>
+      <button type="submit" class="btn-cyber btn-blue">CREATE ACCOUNT</button>
+    </form>
+  </div>
+</div>
+<script>
+const roleSelect=document.getElementById('role-select');
+const businessFields=document.getElementById('biz-reg-group');
+roleSelect.addEventListener('change',()=>businessFields.style.display=roleSelect.value==='employer'?'block':'none');
+</script>
+{% endblock %}
