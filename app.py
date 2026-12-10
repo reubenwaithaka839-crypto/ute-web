@@ -1,6 +1,7 @@
 import os
 import sqlite3
 from functools import wraps
+from contextlib import contextmanager
 from pathlib import Path
 
 from flask import (
@@ -29,9 +30,21 @@ def get_db():
     db.execute("PRAGMA foreign_keys = ON")
     return db
 
+@contextmanager
+def database():
+    db = get_db()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
 def init_db():
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
-    with get_db() as db:
+    with database() as db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -141,7 +154,7 @@ def admin_required(fn):
         if not session.get("username"):
             return redirect(url_for("login"))
         if not session.get("is_admin"):
-            with get_db() as db:
+            with database() as db:
                 db.execute(
                     "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
                     (session.get("username"), "UNAUTHORIZED_ADMIN_ACCESS", request.path),
@@ -176,7 +189,7 @@ def register():
             flash("Enter a username, valid email, and password of at least 10 characters.")
             return redirect(url_for("register"))
         try:
-            with get_db() as db:
+            with database() as db:
                 db.execute(
                     """INSERT INTO users
                     (username,email,contacts,passcode,role,business_reg_no)
@@ -197,7 +210,7 @@ def register():
 def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
-        with get_db() as db:
+        with database() as db:
             user = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
         if user and check_password_hash(user["passcode"], request.form.get("password", "")):
             session.clear()
@@ -219,7 +232,7 @@ def logout():
 @login_required
 def dashboard():
     q = request.args.get("q", "").strip()
-    with get_db() as db:
+    with database() as db:
         if q:
             jobs = db.execute(
                 """SELECT * FROM jobs WHERE status='active'
@@ -237,7 +250,7 @@ def dashboard():
 @app.route("/jobs")
 @login_required
 def jobs():
-    with get_db() as db:
+    with database() as db:
         listings = db.execute(
             "SELECT * FROM jobs WHERE status='active' ORDER BY created_at DESC"
         ).fetchall()
@@ -246,7 +259,7 @@ def jobs():
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
-    with get_db() as db:
+    with database() as db:
         if request.method == "POST":
             db.execute(
                 "UPDATE users SET location=?,bio_or_company=?,skills=? WHERE username=?",
@@ -273,7 +286,7 @@ def post_job():
             salary = float(request.form.get("salary") or 0)
         except ValueError:
             salary = 0
-        with get_db() as db:
+        with database() as db:
             db.execute(
                 """INSERT INTO jobs
                 (title,description,salary,poster,location,skills_required,deadline,job_contacts)
@@ -291,7 +304,7 @@ def post_job():
 def apply_job(job_id):
     if session.get("role") != "employee":
         abort(403)
-    with get_db() as db:
+    with database() as db:
         job = db.execute("SELECT * FROM jobs WHERE id=? AND status='active'",
                          (job_id,)).fetchone()
         if not job:
@@ -325,7 +338,7 @@ def apply_success():
 @app.route("/chat/<room_id>", methods=["GET", "POST"])
 @login_required
 def chat(room_id):
-    with get_db() as db:
+    with database() as db:
         if request.method == "POST":
             message = request.form.get("message", "").strip()
             if message:
@@ -340,7 +353,7 @@ def chat(room_id):
 @app.route("/history")
 @login_required
 def history():
-    with get_db() as db:
+    with database() as db:
         transactions = db.execute(
             "SELECT * FROM transactions WHERE sender=? OR receiver=? ORDER BY timestamp DESC",
             (session["username"], session["username"]),
@@ -350,7 +363,7 @@ def history():
 @app.route("/admin_chamber")
 @admin_required
 def admin_panel():
-    with get_db() as db:
+    with database() as db:
         users_count = db.execute("SELECT COUNT(*) AS count FROM users").fetchone()["count"]
         pending_businesses = db.execute(
             "SELECT * FROM users WHERE role='employer' AND is_verified_business=0"
@@ -369,7 +382,7 @@ def admin_panel():
 @app.route("/admin/verify_business/<int:user_id>", methods=["POST"])
 @admin_required
 def verify_business(user_id):
-    with get_db() as db:
+    with database() as db:
         db.execute("UPDATE users SET is_verified_business=1 WHERE id=?", (user_id,))
     flash("Business verification status updated.")
     return redirect(url_for("admin_panel"))
@@ -380,7 +393,7 @@ def delete_user(target_user):
     if target_user == session.get("username"):
         flash("You cannot delete your own signed-in account.")
         return redirect(url_for("admin_panel"))
-    with get_db() as db:
+    with database() as db:
         db.execute("DELETE FROM users WHERE username=? AND is_admin=0", (target_user,))
     flash("User removed if the account was eligible.")
     return redirect(url_for("admin_panel"))
