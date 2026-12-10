@@ -174,7 +174,11 @@ def portal():
 def terms():
     if request.method == "POST":
         session["terms_accepted"] = True
-        return redirect(url_for("register"))
+        selected_role = session.pop("registration_role", "employee")
+        return redirect(url_for("register", role=selected_role))
+    requested_role = request.args.get("role", "")
+    if requested_role in ("employee", "employer"):
+        session["registration_role"] = requested_role
     return render_template("terms.html")
 
 @app.route("/register", methods=["GET", "POST"])
