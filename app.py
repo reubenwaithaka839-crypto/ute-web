@@ -372,22 +372,21 @@ def register():
         if len(request.form.get("contacts", "")) > 40 or len(request.form.get("business_reg_no", "")) > 80:
             flash("One or more account fields are too long.")
             return redirect(url_for("register"))
-        try:
-            with database() as db:
-                db.execute(
-                    """INSERT INTO users
-                    (username,email,contacts,passcode,role,business_reg_no)
-                    VALUES (?,?,?,?,?,?)""",
-                    (username, email, request.form.get("contacts", ""),
-                     generate_password_hash(password), role,
-                     request.form.get("business_reg_no", "")),
-                )
-            session.pop("terms_accepted", None)
-            flash("Account created. You can now log in.")
-            return redirect(url_for("login"))
-        except INTEGRITY_ERRORS:
-            flash("That username or email is already registered.")
-            return redirect(url_for("register"))
+        with database() as db:
+            inserted = db.execute(
+                """INSERT INTO users
+                (username,email,contacts,passcode,role,business_reg_no)
+                VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (username, email, request.form.get("contacts", ""),
+                 generate_password_hash(password), role,
+                 request.form.get("business_reg_no", "")),
+            )
+            if inserted.rowcount == 0:
+                flash("That username or email is already registered.")
+                return redirect(url_for("register"))
+        session.pop("terms_accepted", None)
+        flash("Account created. You can now log in.")
+        return redirect(url_for("login"))
     return render_template("register.html")
 
 @app.route("/login", methods=["GET", "POST"])
@@ -530,24 +529,24 @@ def apply_job(job_id):
                 age = int(age_value)
                 if not 16 <= age <= 100:
                     raise ValueError
-                db.execute(
+                inserted = db.execute(
                     """INSERT INTO applications
                     (job_id,applicant_username,full_name,age,gender,phone,email,photo_url,skills,documents_url)
-                    VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                    VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(job_id, applicant_username) DO NOTHING""",
                     (job_id, session["username"], full_name,
                      age, request.form.get("gender", ""),
                      request.form.get("phone", ""), applicant_email,
                      "", request.form.get("skills", ""),
                      document_url),
                 )
+                if inserted.rowcount == 0:
+                    flash("You have already applied for this job.")
+                    return redirect(url_for("dashboard"))
                 db.execute("UPDATE users SET skills=? WHERE username=?",
                            (request.form.get("skills", ""), session["username"]))
             except ValueError:
                 flash("Enter a valid age.")
                 return redirect(url_for("apply_job", job_id=job_id))
-            except sqlite3.IntegrityError:
-                flash("You have already applied for this job.")
-                return redirect(url_for("dashboard"))
         else:
             return render_template("apply_job.html", job=job)
     return redirect(url_for("apply_success"))
