@@ -806,4 +806,4 @@ def too_many_requests(_error):
     return "Too many attempts. Please wait and try again later.", 429
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)), debug=False)
