@@ -143,10 +143,10 @@
         <article class="panel">
           <div class="panel-head"><h3>Repeated sign-in failure signals</h3><span class="pill amber">15-MINUTE WINDOW</span></div>
           <p class="footnote" style="margin:0 0 10px">Rule-based alerts for five or more failed sign-in attempts from one network address. Shared networks and legitimate mistakes can trigger this signal; it is not proof of an attack.</p>
-          <div class="table-wrap"><table><thead><tr><th>Network address</th><th>Failed attempts</th><th>Accounts targeted</th><th>Latest attempt</th><th>Review status</th></tr></thead><tbody>
+          <div class="table-wrap"><table><thead><tr><th>Reported network address</th><th>Failed attempts</th><th>Accounts targeted</th><th>Latest attempt</th><th>Review status</th></tr></thead><tbody>
           {% for signal in login_risk_signals %}<tr><td><strong>{{ signal.ip_address }}</strong></td><td>{{ signal.attempts }}</td><td>{{ signal.accounts_targeted }}</td><td>{{ signal.latest_attempt }}</td><td><span class="pill amber">REVIEW</span></td></tr>{% else %}<tr><td colspan="5" class="empty">No repeated sign-in failure clusters detected in the last 15 minutes.</td></tr>{% endfor %}
           </tbody></table></div>
-          <p class="footnote">No automatic blocking or account action is taken by this signal. The existing login rate limit remains a separate protective control.</p>
+          <p class="footnote">No automatic blocking or account action is taken by this signal. The existing login rate limit remains a separate protective control. The current server address source must be validated behind Render's trusted proxy before treating this as a reliable end-user IP.</p>
         </article>
         <article class="panel">
           <div class="panel-head"><h3>Recent security activity</h3><span class="panel-note">Database audit log</span></div>
