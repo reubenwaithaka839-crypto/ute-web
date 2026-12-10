@@ -1,0 +1,139 @@
+import os
+import tempfile
+from pathlib import Path
+
+import pytest
+from werkzeug.security import generate_password_hash
+
+_TEST_DB = str(Path(tempfile.gettempdir()) / f"ute-test-{os.getpid()}.db")
+os.environ["DB_PATH"] = _TEST_DB
+os.environ["FLASK_SECRET_KEY"] = "test-secret-key-not-for-production"
+os.environ["UTE_ADMIN_USERNAME"] = "test-admin"
+os.environ["UTE_ADMIN_PASSWORD"] = "test-admin-password-long"
+
+import app as ute_app
+
+
+@pytest.fixture(autouse=True)
+def clean_database():
+    try:
+        os.remove(_TEST_DB)
+    except FileNotFoundError:
+        pass
+    ute_app.init_db()
+    ute_app.app.config.update(TESTING=True, SECRET_KEY="test-secret")
+    yield
+
+
+@pytest.fixture
+def client():
+    return ute_app.app.test_client()
+
+
+def add_user(username, role, password="test-password-long", is_admin=0):
+    with ute_app.database() as db:
+        db.execute(
+            """INSERT INTO users(username,email,passcode,role,is_admin)
+            VALUES(?,?,?,?,?)""",
+            (username, f"{username}@example.test",
+             generate_password_hash(password), role, is_admin),
+        )
+
+
+def login(client, username, password="test-password-long"):
+    return client.post("/login", data={"username": username, "password": password})
+
+
+def test_home_and_terms_pages_render(client):
+    assert client.get("/").status_code == 200
+    assert client.get("/terms").status_code == 200
+
+
+def test_registration_hashes_password_and_login_works(client):
+    with client.session_transaction() as session:
+        session["terms_accepted"] = True
+    response = client.post("/register", data={
+        "username": "new-seeker",
+        "email": "seeker@example.test",
+        "contacts": "0700000000",
+        "password": "a-long-test-password",
+        "role": "employee",
+    })
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        user = db.execute(
+            "SELECT passcode FROM users WHERE username=?",
+            ("new-seeker",),
+        ).fetchone()
+    assert user is not None
+    assert user["passcode"] != "a-long-test-password"
+    assert login(client, "new-seeker", "a-long-test-password").status_code == 302
+    assert client.get("/dashboard").status_code == 200
+
+
+def test_employer_can_post_job_and_employee_cannot(client):
+    add_user("employer-one", "employer")
+    login(client, "employer-one")
+    response = client.post("/post_job", data={
+        "title": "Junior Python Developer",
+        "description": "Entry-level role",
+        "salary": "45000",
+        "location": "Nairobi",
+        "skills_required": "Python, Flask",
+    })
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        job = db.execute(
+            "SELECT title FROM jobs WHERE poster=?",
+            ("employer-one",),
+        ).fetchone()
+    assert job["title"] == "Junior Python Developer"
+
+    client.get("/logout")
+    add_user("job-seeker", "employee")
+    login(client, "job-seeker")
+    assert client.get("/post_job").status_code == 403
+
+
+def test_employee_can_apply_once(client):
+    add_user("employer-two", "employer")
+    with ute_app.database() as db:
+        db.execute(
+            "INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+            ("QA Tester", "employer-two", "active"),
+        )
+        job_id = db.execute("SELECT id FROM jobs").fetchone()["id"]
+    add_user("applicant-one", "employee")
+    login(client, "applicant-one")
+    assert client.get(f"/apply/{job_id}").status_code == 200
+    response = client.post(f"/apply/{job_id}", data={
+        "full_name": "Test Applicant",
+        "age": "24",
+        "phone": "0700000000",
+        "email": "applicant@example.test",
+        "skills": "Testing, Python",
+    })
+    assert response.status_code == 302
+    duplicate = client.post(f"/apply/{job_id}", data={
+        "full_name": "Test Applicant",
+        "age": "24",
+        "phone": "0700000000",
+        "email": "applicant@example.test",
+        "skills": "Testing, Python",
+    })
+    assert duplicate.status_code == 302
+    with ute_app.database() as db:
+        count = db.execute(
+            "SELECT COUNT(*) AS n FROM applications WHERE applicant_username=?",
+            ("applicant-one",),
+        ).fetchone()["n"]
+    assert count == 1
+
+
+def test_admin_area_is_restricted_and_admin_can_open_it(client):
+    add_user("ordinary-user", "employee")
+    login(client, "ordinary-user")
+    assert client.get("/admin_chamber").status_code == 403
+    client.get("/logout")
+    login(client, "test-admin", "test-admin-password-long")
+    assert client.get("/admin_chamber").status_code == 200
