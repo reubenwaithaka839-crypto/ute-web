@@ -2,6 +2,7 @@ import os
 import tempfile
 from pathlib import Path
 import sys
+import re
 
 import pytest
 from werkzeug.security import generate_password_hash
@@ -280,3 +281,19 @@ def test_profile_update_preserves_and_updates_skills(client):
         ).fetchone()
     assert user["location"] == "Nairobi"
     assert user["skills"] == "Python, SQL"
+
+
+def test_all_template_post_forms_have_csrf_and_logout_is_not_a_link():
+    template_dir = Path(__file__).resolve().parents[1] / "templates"
+    for template_path in template_dir.glob("*.html"):
+        content = template_path.read_text(encoding="utf-8")
+        for match in re.finditer(r"<form\\b[^>]*>", content, re.IGNORECASE):
+            opening = match.group(0)
+            if re.search(r'method=["\\']POST["\\']', opening, re.IGNORECASE):
+                closing = content.find("</form>", match.end())
+                assert closing != -1, f"Unclosed POST form in {template_path.name}"
+                form_body = content[match.end():closing]
+                assert 'name="csrf_token"' in form_body, f"Missing CSRF token in {template_path.name}"
+        assert not re.search(r'href=["\\'][^"\\']*/logout', content, re.IGNORECASE), (
+            f"Logout must not be a GET link in {template_path.name}"
+        )
