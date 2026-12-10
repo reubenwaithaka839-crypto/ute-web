@@ -49,7 +49,7 @@ For a Render web service, the typical commands are:
 
 Configure `FLASK_SECRET_KEY`, `UTE_ADMIN_USERNAME`, and `UTE_ADMIN_PASSWORD` as private environment variables in Render. Do not put their values in this file or in GitHub.
 
-The current app uses SQLite by default and is a development/recovery build only. Do not deploy it for real users or store real applicant, employer, identity, CV, or payment data. A Render persistent disk alone does not provide the concurrency, migration, backup, and operational controls required here. Migrate to managed PostgreSQL, implement database migrations, add backups, and successfully test restoration before production.
+The app uses SQLite for local development and supports PostgreSQL through `DATABASE_URL` (the PostgreSQL driver is included). A production deployment must use a managed PostgreSQL instance; startup intentionally fails on Render if `DATABASE_URL` is missing. The schema is currently initialized with `CREATE TABLE IF NOT EXISTS`; a formal versioned migration system, production database provisioning, backups, and a successful restore drill are still required before real user data is accepted.
 
 A sample local environment file is provided at `.env.example`. Copy it to `.env` for local development and replace the placeholder values. Never commit a real `.env` file.
 
@@ -70,11 +70,11 @@ pytest -q
 - Set a unique production `FLASK_SECRET_KEY`.
 - Use HTTPS and secure cookies in production.
 - CSRF protection is now enabled for state-changing requests and forms on this recovery branch; keep the regression tests passing as forms are added.
-- Basic SQLite-backed throttling is now present for login and registration. It is not a distributed production rate limiter; replace it with a shared service such as Redis and verify trusted proxy/client-IP handling before launch.
+- Database-backed throttling is present for login and registration. Validate the hosting proxy's client-IP behavior and consider atomic Redis-backed limits before launch.
 - Add account recovery, email verification, and multi-factor authentication for administrators.
 - Review every role and object-level permission, especially messages, applicant records, CVs, and employer data.
 - Complete privacy notices, retention/deletion processes, and secure document upload/download storage. The current application does not provide a secure CV/document upload system.
-- Use PostgreSQL, backups, monitoring, and tested recovery procedures for production. Business verification and administrator promotion are intentionally disabled until the evidence and MFA/audit workflows exist.
+- Provision PostgreSQL, add versioned migrations, backups, monitoring, and tested recovery procedures for production. Business verification and administrator promotion are intentionally disabled until the evidence and MFA/audit workflows exist.
 - Obtain Kenyan legal advice on employment-agency obligations and any proposed fees before launch.
 - Integrate a regulated payment provider only after the business model, signed webhooks, idempotency, refunds, reconciliation, and ledger controls have been reviewed.
 
