@@ -5,10 +5,10 @@
 UTE uses GitHub Actions for automated application tests. The separate `UTE security audit` workflow adds scheduled and change-triggered checks using:
 
 - **Bandit** to identify potentially risky Python code patterns in the application source.
-- **pip-audit** to check declared Python dependencies against known vulnerability advisories.
+- **pip-audit** to check the complete development dependency set (which includes runtime requirements) against known vulnerability advisories.
 - **GitHub Actions artifacts** to retain machine-readable scan reports for 14 days.
 
-The workflow is advisory at this stage: scan steps are allowed to finish and upload their reports even when a tool finds issues. Review the individual step outcomes and report artifacts; do not interpret a completed workflow as proof that no vulnerabilities exist.
+The workflow fails when either scanner reports findings and still uploads its JSON reports for triage. A first scan identified a medium-confidence Bandit warning for the local development server binding and two advisory entries for pytest 8.4.2. The development server now binds to loopback by default, pytest has been moved out of production requirements and pinned to the reported fixed release floor (9.0.3), and the next scan will verify the changes. Do not interpret a passing scan as proof that no vulnerabilities exist.
 
 ## Admin command-centre status
 
