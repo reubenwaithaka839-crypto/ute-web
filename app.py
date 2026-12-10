@@ -5,22 +5,25 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from flask import (
-    Flask, abort, flash, jsonify, redirect, render_template,
+    Flask, abort, flash, redirect, render_template,
     request, session, url_for
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
+secret_key = os.environ.get("FLASK_SECRET_KEY")
+is_production = bool(os.environ.get("RENDER_EXTERNAL_URL"))
+if not secret_key and is_production:
+    raise RuntimeError("FLASK_SECRET_KEY must be set in the production environment.")
 app.config.update(
-    SECRET_KEY=os.environ.get("FLASK_SECRET_KEY"),
+    SECRET_KEY=secret_key or "local-development-only-unsafe-key",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
+    SESSION_COOKIE_SECURE=os.environ.get(
+        "COOKIE_SECURE", "true" if is_production else "false"
+    ).lower() == "true",
     PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
 )
-if not app.config["SECRET_KEY"]:
-    # Local development only. Set FLASK_SECRET_KEY in Render before deployment.
-    app.config["SECRET_KEY"] = "local-development-key-change-before-deploy"
 
 DB_PATH = os.environ.get("DB_PATH", str(Path(__file__).with_name("ute.db")))
 
