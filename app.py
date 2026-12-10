@@ -1,1 +1,405 @@
-no
+import os
+import sqlite3
+from functools import wraps
+from pathlib import Path
+
+from flask import (
+    Flask, abort, flash, jsonify, redirect, render_template,
+    request, session, url_for
+)
+from werkzeug.security import generate_password_hash, check_password_hash
+
+app = Flask(__name__)
+app.config.update(
+    SECRET_KEY=os.environ.get("FLASK_SECRET_KEY"),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
+)
+if not app.config["SECRET_KEY"]:
+    # Local development only. Set FLASK_SECRET_KEY in Render before deployment.
+    app.config["SECRET_KEY"] = "local-development-key-change-before-deploy"
+
+DB_PATH = os.environ.get("DB_PATH", str(Path(__file__).with_name("ute.db")))
+
+def get_db():
+    db = sqlite3.connect(DB_PATH)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")
+    return db
+
+def init_db():
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    with get_db() as db:
+        db.executescript("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            email TEXT NOT NULL UNIQUE,
+            contacts TEXT DEFAULT '',
+            passcode TEXT NOT NULL,
+            role TEXT NOT NULL CHECK(role IN ('employee','employer','admin')),
+            is_admin INTEGER NOT NULL DEFAULT 0,
+            location TEXT DEFAULT '',
+            bio_or_company TEXT DEFAULT '',
+            skills TEXT DEFAULT '',
+            expected_salary REAL,
+            photo_url TEXT DEFAULT '',
+            business_reg_no TEXT DEFAULT '',
+            is_verified_business INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS jobs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            salary REAL,
+            poster TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            location TEXT DEFAULT '',
+            skills_required TEXT DEFAULT '',
+            deadline TEXT DEFAULT '',
+            job_contacts TEXT DEFAULT '',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            job_id INTEGER NOT NULL REFERENCES jobs(id),
+            applicant_username TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            age INTEGER,
+            gender TEXT DEFAULT '',
+            phone TEXT DEFAULT '',
+            email TEXT DEFAULT '',
+            photo_url TEXT DEFAULT '',
+            skills TEXT DEFAULT '',
+            documents_url TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'Pending',
+            timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(job_id, applicant_username)
+        );
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            room_id TEXT NOT NULL,
+            sender TEXT NOT NULL,
+            text TEXT NOT NULL,
+            timestamp TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS transactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender TEXT NOT NULL,
+            receiver TEXT NOT NULL,
+            amount REAL NOT NULL,
+            type TEXT NOT NULL,
+            timestamp TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS security_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT,
+            action TEXT NOT NULL,
+            details TEXT DEFAULT '',
+            timestamp TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        """)
+        admin_name = os.environ.get("UTE_ADMIN_USERNAME")
+        admin_password = os.environ.get("UTE_ADMIN_PASSWORD")
+        if admin_name and admin_password:
+            existing = db.execute(
+                "SELECT id FROM users WHERE username=?", (admin_name,)
+            ).fetchone()
+            if not existing:
+                db.execute(
+                    """INSERT INTO users
+                    (username,email,passcode,role,is_admin,is_verified_business)
+                    VALUES (?,?,?,?,1,1)""",
+                    (admin_name, os.environ.get("UTE_ADMIN_EMAIL", "admin@localhost"),
+                     generate_password_hash(admin_password), "admin"),
+                )
+
+init_db()
+
+@app.after_request
+def security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
+
+def login_required(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        if not session.get("username"):
+            return redirect(url_for("login"))
+        return fn(*args, **kwargs)
+    return wrapped
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        if not session.get("username"):
+            return redirect(url_for("login"))
+        if not session.get("is_admin"):
+            with get_db() as db:
+                db.execute(
+                    "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
+                    (session.get("username"), "UNAUTHORIZED_ADMIN_ACCESS", request.path),
+                )
+            abort(403)
+        return fn(*args, **kwargs)
+    return wrapped
+
+@app.route("/")
+def portal():
+    return render_template("portal.html")
+
+@app.route("/terms", methods=["GET", "POST"])
+def terms():
+    if request.method == "POST":
+        session["terms_accepted"] = True
+        return redirect(url_for("register"))
+    return render_template("terms.html")
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if not session.get("terms_accepted"):
+        return redirect(url_for("terms"))
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        role = request.form.get("role", "employee")
+        if role not in ("employee", "employer"):
+            role = "employee"
+        if not username or not email or len(password) < 10:
+            flash("Enter a username, valid email, and password of at least 10 characters.")
+            return redirect(url_for("register"))
+        try:
+            with get_db() as db:
+                db.execute(
+                    """INSERT INTO users
+                    (username,email,contacts,passcode,role,business_reg_no)
+                    VALUES (?,?,?,?,?,?)""",
+                    (username, email, request.form.get("contacts", ""),
+                     generate_password_hash(password), role,
+                     request.form.get("business_reg_no", "")),
+                )
+            session.pop("terms_accepted", None)
+            flash("Account created. You can now log in.")
+            return redirect(url_for("login"))
+        except sqlite3.IntegrityError:
+            flash("That username or email is already registered.")
+            return redirect(url_for("register"))
+    return render_template("register.html")
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        with get_db() as db:
+            user = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+        if user and check_password_hash(user["passcode"], request.form.get("password", "")):
+            session.clear()
+            session.permanent = True
+            session["username"] = user["username"]
+            session["role"] = user["role"]
+            session["is_admin"] = bool(user["is_admin"])
+            return redirect(url_for("dashboard"))
+        flash("Invalid username or password.")
+        return redirect(url_for("login"))
+    return render_template("login.html")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("portal"))
+
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    q = request.args.get("q", "").strip()
+    with get_db() as db:
+        if q:
+            jobs = db.execute(
+                """SELECT * FROM jobs WHERE status='active'
+                AND (title LIKE ? OR skills_required LIKE ? OR location LIKE ?)
+                ORDER BY created_at DESC""", (f"%{q}%", f"%{q}%", f"%{q}%")
+            ).fetchall()
+        else:
+            jobs = db.execute(
+                "SELECT * FROM jobs WHERE status='active' ORDER BY created_at DESC"
+            ).fetchall()
+        user = db.execute("SELECT * FROM users WHERE username=?",
+                          (session["username"],)).fetchone()
+    return render_template("dashboard.html", jobs=jobs, user=user, q=q)
+
+@app.route("/jobs")
+@login_required
+def jobs():
+    with get_db() as db:
+        listings = db.execute(
+            "SELECT * FROM jobs WHERE status='active' ORDER BY created_at DESC"
+        ).fetchall()
+    return render_template("jobs.html", jobs=listings)
+
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    with get_db() as db:
+        if request.method == "POST":
+            db.execute(
+                "UPDATE users SET location=?,bio_or_company=?,skills=? WHERE username=?",
+                (request.form.get("location", ""), request.form.get("bio_or_company", ""),
+                 request.form.get("skills", ""), session["username"]),
+            )
+            flash("Profile updated.")
+            return redirect(url_for("profile"))
+        user = db.execute("SELECT * FROM users WHERE username=?",
+                          (session["username"],)).fetchone()
+    return render_template("profile.html", user=user)
+
+@app.route("/post_job", methods=["GET", "POST"])
+@login_required
+def post_job():
+    if session.get("role") != "employer" and not session.get("is_admin"):
+        abort(403)
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        if not title:
+            flash("A job title is required.")
+            return redirect(url_for("post_job"))
+        try:
+            salary = float(request.form.get("salary") or 0)
+        except ValueError:
+            salary = 0
+        with get_db() as db:
+            db.execute(
+                """INSERT INTO jobs
+                (title,description,salary,poster,location,skills_required,deadline,job_contacts)
+                VALUES (?,?,?,?,?,?,?,?)""",
+                (title, request.form.get("description", ""), salary, session["username"],
+                 request.form.get("location", ""), request.form.get("skills_required", ""),
+                 request.form.get("deadline", ""), request.form.get("job_contacts", "")),
+            )
+        flash("Job posted.")
+        return redirect(url_for("dashboard"))
+    return render_template("post_job.html")
+
+@app.route("/apply/<int:job_id>", methods=["GET", "POST"])
+@login_required
+def apply_job(job_id):
+    if session.get("role") != "employee":
+        abort(403)
+    with get_db() as db:
+        job = db.execute("SELECT * FROM jobs WHERE id=? AND status='active'",
+                         (job_id,)).fetchone()
+        if not job:
+            abort(404)
+        if request.method == "POST":
+            try:
+                db.execute(
+                    """INSERT INTO applications
+                    (job_id,applicant_username,full_name,age,gender,phone,email,photo_url,skills,documents_url)
+                    VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                    (job_id, session["username"], request.form.get("full_name", ""),
+                     request.form.get("age") or None, request.form.get("gender", ""),
+                     request.form.get("phone", ""), request.form.get("email", ""),
+                     request.form.get("photo_url", ""), request.form.get("skills", ""),
+                     request.form.get("documents_url", "")),
+                )
+                db.execute("UPDATE users SET skills=? WHERE username=?",
+                           (request.form.get("skills", ""), session["username"]))
+            except sqlite3.IntegrityError:
+                flash("You have already applied for this job.")
+                return redirect(url_for("dashboard"))
+        else:
+            return render_template("apply_job.html", job=job)
+    return redirect(url_for("apply_success"))
+
+@app.route("/apply_success")
+@login_required
+def apply_success():
+    return render_template("apply_success.html")
+
+@app.route("/chat/<room_id>", methods=["GET", "POST"])
+@login_required
+def chat(room_id):
+    with get_db() as db:
+        if request.method == "POST":
+            message = request.form.get("message", "").strip()
+            if message:
+                db.execute("INSERT INTO messages(room_id,sender,text) VALUES(?,?,?)",
+                           (room_id, session["username"], message[:4000]))
+            return redirect(url_for("chat", room_id=room_id))
+        chats = db.execute(
+            "SELECT * FROM messages WHERE room_id=? ORDER BY timestamp", (room_id,)
+        ).fetchall()
+    return render_template("chat.html", chats=chats, room_id=room_id)
+
+@app.route("/history")
+@login_required
+def history():
+    with get_db() as db:
+        transactions = db.execute(
+            "SELECT * FROM transactions WHERE sender=? OR receiver=? ORDER BY timestamp DESC",
+            (session["username"], session["username"]),
+        ).fetchall()
+    return render_template("history.html", transactions=transactions)
+
+@app.route("/admin_chamber")
+@admin_required
+def admin_panel():
+    with get_db() as db:
+        users_count = db.execute("SELECT COUNT(*) AS count FROM users").fetchone()["count"]
+        pending_businesses = db.execute(
+            "SELECT * FROM users WHERE role='employer' AND is_verified_business=0"
+        ).fetchall()
+        all_admins = db.execute("SELECT * FROM users WHERE is_admin=1").fetchall()
+        security_alerts = db.execute(
+            "SELECT * FROM security_logs ORDER BY timestamp DESC LIMIT 50"
+        ).fetchall()
+        potential_admins = db.execute(
+            "SELECT * FROM users WHERE is_admin=0 ORDER BY username"
+        ).fetchall()
+    return render_template("admin_pannel.html", users_count=users_count,
+                           pending_businesses=pending_businesses, all_admins=all_admins,
+                           security_alerts=security_alerts, potential_admins=potential_admins)
+
+@app.route("/admin/verify_business/<int:user_id>", methods=["POST"])
+@admin_required
+def verify_business(user_id):
+    with get_db() as db:
+        db.execute("UPDATE users SET is_verified_business=1 WHERE id=?", (user_id,))
+    flash("Business verification status updated.")
+    return redirect(url_for("admin_panel"))
+
+@app.route("/admin/delete_user/<target_user>", methods=["POST"])
+@admin_required
+def delete_user(target_user):
+    if target_user == session.get("username"):
+        flash("You cannot delete your own signed-in account.")
+        return redirect(url_for("admin_panel"))
+    with get_db() as db:
+        db.execute("DELETE FROM users WHERE username=? AND is_admin=0", (target_user,))
+    flash("User removed if the account was eligible.")
+    return redirect(url_for("admin_panel"))
+
+@app.route("/admin/grant_admin_access", methods=["POST"])
+@admin_required
+def grant_admin_access():
+    flash("Admin promotion is disabled until multi-factor authentication and audit controls are configured.")
+    return redirect(url_for("admin_panel"))
+
+@app.route("/admin/dismantle_admin/<target_user>", methods=["POST"])
+@admin_required
+def dismantle_admin(target_user):
+    flash("Admin role changes are disabled pending additional security controls.")
+    return redirect(url_for("admin_panel"))
+
+@app.errorhandler(403)
+def forbidden(_error):
+    return "You do not have permission to access this page.", 403
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
