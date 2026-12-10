@@ -171,7 +171,12 @@ def test_admin_area_is_restricted_and_admin_can_open_it(client):
     assert client.get("/admin_chamber").status_code == 403
     post_form(client, "/logout")
     login(client, "test-admin", "test-admin-password-long")
-    assert client.get("/admin_chamber").status_code == 200
+    admin_page = client.get("/admin_chamber")
+    assert admin_page.status_code == 200
+    assert b"UTE intelligence & quality" in admin_page.data
+    assert b"Fraud signal review" in admin_page.data
+    assert b"NOT ACTIVE" in admin_page.data
+    assert b"Security centre" in admin_page.data
 
 
 
