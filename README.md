@@ -24,9 +24,9 @@ pip install -r requirements.txt
 
 Set environment variables before starting:
 
-- `FLASK_SECRET_KEY`: a long, random secret used to sign sessions.
+- `FLASK_SECRET_KEY`: a random secret of at least 32 characters for production sessions.
 - `UTE_ADMIN_USERNAME`: initial administrator username.
-- `UTE_ADMIN_PASSWORD`: initial administrator password (use a unique, long password).
+- `UTE_ADMIN_PASSWORD`: initial administrator password (16–256 characters, unique, and never reused).
 - `UTE_ADMIN_EMAIL`: optional administrator email.
 - `DB_PATH`: optional SQLite database file path.
 
