@@ -191,3 +191,40 @@ def test_employer_can_review_applicants_and_chat_is_private(client):
     post_form(client, "/logout")
     login(client, "unrelated-user")
     assert client.get(f"/chat/app-{application_id}").status_code == 403
+
+
+def test_login_rate_limit_blocks_repeated_failures(client):
+    for _ in range(5):
+        response = login(client, "unknown-account", "incorrect-password")
+        assert response.status_code == 302
+    blocked = login(client, "unknown-account", "incorrect-password")
+    assert blocked.status_code == 429
+
+
+def test_state_changing_requests_require_csrf(client):
+    with client.session_transaction() as session:
+        session["terms_accepted"] = True
+    response = client.post("/register", data={
+        "username": "no-token",
+        "email": "no-token@example.test",
+        "password": "a-long-password-for-test",
+        "role": "employee",
+    })
+    assert response.status_code == 400
+
+
+def test_deleted_account_session_is_invalidated(client):
+    add_user("temporary-user", "employee")
+    login(client, "temporary-user")
+    with ute_app.database() as db:
+        db.execute("DELETE FROM users WHERE username=?", ("temporary-user",))
+    response = client.get("/dashboard")
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_security_headers_are_present(client):
+    response = client.get("/")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
