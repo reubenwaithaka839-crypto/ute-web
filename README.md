@@ -49,7 +49,9 @@ For a Render web service, the typical commands are:
 
 Configure `FLASK_SECRET_KEY`, `UTE_ADMIN_USERNAME`, and `UTE_ADMIN_PASSWORD` as private environment variables in Render. Do not put their values in this file or in GitHub.
 
-The current app uses SQLite by default. Render's ordinary service filesystem may be ephemeral, so production data can be lost on redeploy/restart unless a persistent disk is correctly configured. Before real users or business data are accepted, migrate to a managed PostgreSQL database, add backups, and test restore procedures.
+The current app uses SQLite by default and is a development/recovery build only. Do not deploy it for real users or store real applicant, employer, identity, CV, or payment data. A Render persistent disk alone does not provide the concurrency, migration, backup, and operational controls required here. Migrate to managed PostgreSQL, implement database migrations, add backups, and successfully test restoration before production.
+
+A sample local environment file is provided at `.env.example`. Copy it to `.env` for local development and replace the placeholder values. Never commit a real `.env` file.
 
 ## Automated checks
 
@@ -68,12 +70,15 @@ pytest -q
 - Set a unique production `FLASK_SECRET_KEY`.
 - Use HTTPS and secure cookies in production.
 - CSRF protection is now enabled for state-changing requests and forms on this recovery branch; keep the regression tests passing as forms are added.
-- Add rate limiting, account recovery, email verification, and multi-factor authentication for administrators.
+- Basic SQLite-backed throttling is now present for login and registration. It is not a distributed production rate limiter; replace it with a shared service such as Redis and verify trusted proxy/client-IP handling before launch.
+- Add account recovery, email verification, and multi-factor authentication for administrators.
 - Review every role and object-level permission, especially messages, applicant records, CVs, and employer data.
-- Add privacy notices, retention/deletion processes, and secure document uploads.
-- Use PostgreSQL, backups, monitoring, and tested recovery procedures for production.
+- Complete privacy notices, retention/deletion processes, and secure document upload/download storage. The current application does not provide a secure CV/document upload system.
+- Use PostgreSQL, backups, monitoring, and tested recovery procedures for production. Business verification and administrator promotion are intentionally disabled until the evidence and MFA/audit workflows exist.
 - Obtain Kenyan legal advice on employment-agency obligations and any proposed fees before launch.
 - Integrate a regulated payment provider only after the business model, signed webhooks, idempotency, refunds, reconciliation, and ledger controls have been reviewed.
+
+See [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) for the full launch gate and [SECURITY.md](SECURITY.md) for the security policy.
 
 ## Branch policy
 
