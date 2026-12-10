@@ -99,6 +99,13 @@ def test_registration_hashes_password_and_login_works(client):
     assert client.get("/dashboard").status_code == 200
 
 
+def test_login_accepts_email_address_case_insensitively(client):
+    add_user("email-login-user", "employee", password="test-password-long")
+    response = login(client, "EMAIL-LOGIN-USER@EXAMPLE.TEST", "test-password-long")
+    assert response.status_code == 302
+    assert client.get("/dashboard").status_code == 200
+
+
 def test_employer_can_post_job_and_employee_cannot(client):
     add_user("employer-one", "employer")
     login(client, "employer-one")
