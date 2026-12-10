@@ -22,6 +22,12 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+For development and test tools, install the separate development requirements:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
 Set environment variables before starting:
 
 - `FLASK_SECRET_KEY`: a random secret of at least 32 characters for production sessions.
@@ -55,12 +61,13 @@ A sample local environment file is provided at `.env.example`. Copy it to `.env`
 
 ## Automated checks
 
-GitHub Actions runs Python compilation and pytest checks for pushes to `ute-recovery`.
+GitHub Actions runs Python compilation and SQLite/PostgreSQL pytest checks for pushes to `ute-recovery`. A separate scheduled security workflow runs Bandit and pip-audit, stores machine-readable reports as short-lived artifacts, and fails when a scan reports findings.
 
 Run the same checks locally:
 
 ```bash
 python -m py_compile app.py ute.py mpesa.py
+pip install -r requirements-dev.txt
 pytest -q
 ```
 
