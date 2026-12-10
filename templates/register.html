@@ -23,6 +23,10 @@
 <script>
 const roleSelect=document.getElementById('role-select');
 const businessFields=document.getElementById('biz-reg-group');
-roleSelect.addEventListener('change',()=>businessFields.style.display=roleSelect.value==='employer'?'block':'none');
+const requestedRole=new URLSearchParams(window.location.search).get('role');
+if(requestedRole==='employee'||requestedRole==='employer') roleSelect.value=requestedRole;
+function updateBusinessFields(){businessFields.style.display=roleSelect.value==='employer'?'block':'none';}
+roleSelect.addEventListener('change',updateBusinessFields);
+updateBusinessFields();
 </script>
 {% endblock %}
