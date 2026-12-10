@@ -125,10 +125,6 @@ if DATABASE_URL.startswith("postgres://"):
 if is_production and not DATABASE_URL:
     raise RuntimeError("DATABASE_URL must point to managed PostgreSQL in production; SQLite is not supported for production.")
 DB_PATH = os.environ.get("DB_PATH", str(Path(__file__).with_name("ute.db")))
-INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + (
-    (psycopg.IntegrityError,) if psycopg is not None else ()
-)
-
 class DatabaseConnection:
     """Small DB-API adapter for the app's SQLite and PostgreSQL query style."""
     def __init__(self, connection, dialect):
