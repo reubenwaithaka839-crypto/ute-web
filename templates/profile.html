@@ -191,7 +191,7 @@
                             <i class="fas fa-cogs me-2"></i> Update Entity Data
                         </h4>
                         
-                        <form method="POST">
+                        <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <div class="mb-4">
                                 <label class="form-label">Current Location</label>
                                 <input type="text" name="location" class="form-control" value="{{ user.location or '' }}">
