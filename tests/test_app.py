@@ -228,3 +228,55 @@ def test_security_headers_are_present(client):
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+
+
+def test_non_finite_job_salary_is_rejected(client):
+    add_user("salary-employer", "employer")
+    login(client, "salary-employer")
+    response = post_form(client, "/post_job", {
+        "title": "Invalid salary test",
+        "salary": "nan",
+    })
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        count = db.execute(
+            "SELECT COUNT(*) AS n FROM jobs WHERE title=?",
+            ("Invalid salary test",),
+        ).fetchone()["n"]
+    assert count == 0
+
+
+def test_unverified_business_cannot_be_marked_verified_yet(client):
+    add_user("pending-business", "employer")
+    login(client, "test-admin", "test-admin-password-long")
+    with ute_app.database() as db:
+        user_id = db.execute(
+            "SELECT id FROM users WHERE username=?",
+            ("pending-business",),
+        ).fetchone()["id"]
+    response = post_form(client, f"/admin/verify_business/{user_id}")
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        verified = db.execute(
+            "SELECT is_verified_business FROM users WHERE id=?",
+            (user_id,),
+        ).fetchone()["is_verified_business"]
+    assert verified == 0
+
+
+def test_profile_update_preserves_and_updates_skills(client):
+    add_user("profile-user", "employee")
+    login(client, "profile-user")
+    response = post_form(client, "/profile", {
+        "location": "Nairobi",
+        "bio_or_company": "Early-career developer",
+        "skills": "Python, SQL",
+    })
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        user = db.execute(
+            "SELECT location, skills FROM users WHERE username=?",
+            ("profile-user",),
+        ).fetchone()
+    assert user["location"] == "Nairobi"
+    assert user["skills"] == "Python, SQL"
