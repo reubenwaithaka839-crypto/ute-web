@@ -144,7 +144,7 @@
                     <li class="nav-item"><a class="nav-link" href="/profile">Profile</a></li>
                     <!-- LOGOUT BUTTON -->
                     <li class="nav-item ms-2">
-                        <a class="nav-link btn-logout" href="/logout"><i class="fas fa-power-off me-1"></i> Terminate</a>
+                        <form method="POST" action="{{ url_for('logout') }}" class="m-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-link btn-logout bg-transparent"><i class="fas fa-power-off me-1"></i> Terminate</button></form>
                     </li>
                 </ul>
             </div>
@@ -168,7 +168,7 @@
             <div class="col-lg-8 mx-auto text-center">
                 <h2 class="mb-4 text-uppercase" style="color: #fff; letter-spacing: 2px;">Welcome, {{ user.username }}</h2>
                 <form action="/dashboard" method="GET" class="d-flex justify-content-center">
-                    <input type="text" name="q" class="search-box w-75" placeholder="Search for opportunities (Title or Skills)...">
+                    <input type="text" name="q" class="search-box w-75" value="{{ q }}" placeholder="Search for opportunities (Title or Skills)...">
                     <button type="submit" class="btn btn-cyber-outline ms-2"><i class="fas fa-search"></i></button>
                 </form>
             </div>
