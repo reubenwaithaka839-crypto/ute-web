@@ -232,9 +232,7 @@
                     </div>
                     <div>
                         {% if admin.username != session.username %}
-                        <form action="/admin/dismantle_admin/{{ admin.username }}" method="POST" style="display:inline;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button class="btn btn-neon btn-danger-neon"><i class="fas fa-trash"></i> Revoke Access</button>
-                        </form>
+                        <span class="badge bg-secondary">Admin role changes disabled pending MFA</span>
                         {% else %}
                         <span class="badge bg-success">SIGNED-IN ADMIN</span>
                         {% endif %}
@@ -253,9 +251,7 @@
                         <h5>{{ biz.username }}</h5>
                         <small>{{ biz.email }} | Reg: {{ biz.business_reg_no }}</small>
                     </div>
-                    <form action="/admin/verify_business/{{ biz.id }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button class="btn btn-neon"><i class="fas fa-check-circle"></i> Verify Entity</button>
-                    </form>
+                    <span class="badge bg-secondary">Verification workflow not configured</span>
                 </div>
                 {% endfor %}
             {% else %}
