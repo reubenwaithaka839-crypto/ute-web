@@ -51,10 +51,10 @@
 
                 {% if app['status'] == 'Pending' %}
                 <div class="flex gap-3 mt-4">
-                    <form action="/handle_applicant/{{ app['id'] }}/reject" method="POST" class="w-1/2">
+                    <form action="/handle_applicant/{{ app['id'] }}/reject" method="POST" class="w-1/2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="w-full glow-reject bg-red-600 py-3 rounded-xl font-black text-xs uppercase hover:bg-red-500 transition">Reject</button>
                     </form>
-                    <form action="/handle_applicant/{{ app['id'] }}/accept" method="POST" class="w-1/2">
+                    <form action="/handle_applicant/{{ app['id'] }}/accept" method="POST" class="w-1/2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="w-full glow-accept bg-green-600 py-3 rounded-xl font-black text-xs uppercase hover:bg-green-500 transition">Accept & Chat</button>
                     </form>
                 </div>
