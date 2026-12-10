@@ -9,6 +9,13 @@ from urllib.parse import urlsplit
 import re
 import math
 
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None
+    dict_row = None
+
 from flask import (
     Flask, abort, flash, redirect, render_template,
     request, session, url_for
@@ -70,17 +77,28 @@ def request_ip():
 
 def rate_limit_exceeded(action, limit, minutes):
     with database() as db:
-        row = db.execute(
-            """SELECT COUNT(*) AS total FROM auth_attempts
-            WHERE action=? AND ip_address=?
-            AND created_at >= datetime('now', ?)""",
-            (action, request_ip(), f"-{minutes} minutes"),
-        ).fetchone()
+        if DATABASE_URL:
+            row = db.execute(
+                """SELECT COUNT(*) AS total FROM auth_attempts
+                WHERE action=? AND ip_address=?
+                AND created_at >= CURRENT_TIMESTAMP - (? * INTERVAL '1 minute')""",
+                (action, request_ip(), minutes),
+            ).fetchone()
+        else:
+            row = db.execute(
+                """SELECT COUNT(*) AS total FROM auth_attempts
+                WHERE action=? AND ip_address=?
+                AND created_at >= datetime('now', ?)""",
+                (action, request_ip(), f"-{minutes} minutes"),
+            ).fetchone()
     return row["total"] >= limit
 
 def record_auth_attempt(action, username=""):
     with database() as db:
-        db.execute("DELETE FROM auth_attempts WHERE created_at < datetime('now', '-2 days')")
+        if DATABASE_URL:
+            db.execute("DELETE FROM auth_attempts WHERE created_at < CURRENT_TIMESTAMP - INTERVAL '2 days'")
+        else:
+            db.execute("DELETE FROM auth_attempts WHERE created_at < datetime('now', '-2 days')")
         db.execute(
             "INSERT INTO auth_attempts(action,ip_address,username) VALUES(?,?,?)",
             (action, request_ip(), username[:80]),
@@ -101,13 +119,49 @@ def valid_https_url(value):
     parsed = urlsplit(value.strip())
     return parsed.scheme == "https" and bool(parsed.netloc) and not parsed.username and not parsed.password
 
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 DB_PATH = os.environ.get("DB_PATH", str(Path(__file__).with_name("ute.db")))
+INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + (
+    (psycopg.IntegrityError,) if psycopg is not None else ()
+)
+
+class DatabaseConnection:
+    """Small DB-API adapter for the app's SQLite and PostgreSQL query style."""
+    def __init__(self, connection, dialect):
+        self.connection = connection
+        self.dialect = dialect
+
+    def execute(self, sql, params=()):
+        if self.dialect == "postgres":
+            sql = sql.replace("?", "%s")
+        return self.connection.execute(sql, params)
+
+    def executescript(self, script):
+        if self.dialect == "sqlite":
+            return self.connection.executescript(script)
+        for statement in script.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+    def commit(self):
+        self.connection.commit()
+
+    def rollback(self):
+        self.connection.rollback()
+
+    def close(self):
+        self.connection.close()
 
 def get_db():
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys = ON")
-    return db
+    if DATABASE_URL:
+        if psycopg is None:
+            raise RuntimeError("Install psycopg to use DATABASE_URL.")
+        connection = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        return DatabaseConnection(connection, "postgres")
+    connection = sqlite3.connect(DB_PATH)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return DatabaseConnection(connection, "sqlite")
 
 @contextmanager
 def database():
@@ -122,9 +176,10 @@ def database():
         db.close()
 
 def init_db():
-    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    if not DATABASE_URL:
+        Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     with database() as db:
-        db.executescript("""
+        schema = """
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL UNIQUE,
@@ -208,7 +263,13 @@ def init_db():
             ON applications(job_id, timestamp);
         CREATE INDEX IF NOT EXISTS idx_messages_room_timestamp
             ON messages(room_id, timestamp);
-        """)
+        """
+        if DATABASE_URL:
+            schema = schema.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+            schema = schema.replace("job_id INTEGER NOT NULL REFERENCES", "job_id BIGINT NOT NULL REFERENCES")
+            schema = schema.replace("TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP", "TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP")
+            schema = schema.replace("TEXT DEFAULT CURRENT_TIMESTAMP", "TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP")
+        db.executescript(schema)
         admin_name = os.environ.get("UTE_ADMIN_USERNAME")
         admin_password = os.environ.get("UTE_ADMIN_PASSWORD")
         if admin_name and admin_password:
@@ -320,7 +381,7 @@ def register():
             session.pop("terms_accepted", None)
             flash("Account created. You can now log in.")
             return redirect(url_for("login"))
-        except sqlite3.IntegrityError:
+        except INTEGRITY_ERRORS:
             flash("That username or email is already registered.")
             return redirect(url_for("register"))
     return render_template("register.html")
