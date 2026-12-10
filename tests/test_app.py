@@ -139,3 +139,37 @@ def test_admin_area_is_restricted_and_admin_can_open_it(client):
     client.get("/logout")
     login(client, "test-admin", "test-admin-password-long")
     assert client.get("/admin_chamber").status_code == 200
+
+
+
+def test_employer_can_review_applicants_and_chat_is_private(client):
+    add_user("hiring-company", "employer")
+    add_user("candidate-one", "employee")
+    add_user("unrelated-user", "employee")
+    with ute_app.database() as db:
+        db.execute(
+            "INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+            ("Support Analyst", "hiring-company", "active"),
+        )
+        job_id = db.execute("SELECT id FROM jobs").fetchone()["id"]
+        db.execute(
+            """INSERT INTO applications(job_id,applicant_username,full_name,status)
+            VALUES(?,?,?,?)""",
+            (job_id, "candidate-one", "Candidate One", "Pending"),
+        )
+        application_id = db.execute("SELECT id FROM applications").fetchone()["id"]
+
+    login(client, "hiring-company")
+    assert client.get(f"/view_applicants/{job_id}").status_code == 200
+    response = client.post(f"/handle_applicant/{application_id}/accept")
+    assert response.status_code == 302
+    assert client.get(f"/chat/app-{application_id}").status_code == 200
+    client.post(f"/chat/app-{application_id}", data={"message": "Hello candidate"})
+
+    client.get("/logout")
+    login(client, "candidate-one")
+    assert client.get(f"/chat/app-{application_id}").status_code == 200
+
+    client.get("/logout")
+    login(client, "unrelated-user")
+    assert client.get(f"/chat/app-{application_id}").status_code == 403
