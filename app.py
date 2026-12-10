@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 import re
+import math
 
 from flask import (
     Flask, abort, flash, redirect, render_template,
@@ -377,10 +378,15 @@ def jobs():
 def profile():
     with database() as db:
         if request.method == "POST":
+            location = request.form.get("location", "").strip()
+            bio = request.form.get("bio_or_company", "").strip()
+            skills = request.form.get("skills", "").strip()
+            if len(location) > 160 or len(bio) > 5000 or len(skills) > 3000:
+                flash("Profile fields exceed the allowed length.")
+                return redirect(url_for("profile"))
             db.execute(
                 "UPDATE users SET location=?,bio_or_company=?,skills=? WHERE username=?",
-                (request.form.get("location", ""), request.form.get("bio_or_company", ""),
-                 request.form.get("skills", ""), session["username"]),
+                (location, bio, skills, session["username"]),
             )
             flash("Profile updated.")
             return redirect(url_for("profile"))
@@ -406,7 +412,7 @@ def post_job():
             return redirect(url_for("post_job"))
         try:
             salary = float(request.form.get("salary") or 0)
-            if salary < 0 or salary > 1_000_000_000:
+            if not math.isfinite(salary) or salary < 0 or salary > 1_000_000_000:
                 raise ValueError
         except ValueError:
             flash("Enter a valid, non-negative salary amount.")
@@ -442,15 +448,15 @@ def apply_job(job_id):
                 "SELECT email FROM users WHERE username=?",
                 (session["username"],),
             ).fetchone()
-            applicant_email = request.form.get("email", "").strip() or applicant_user["email"]
+            applicant_email = applicant_user["email"]
             if (not full_name or len(full_name) > 120 or len(request.form.get("phone", "")) > 40
                     or len(request.form.get("skills", "")) > 3000
                     or not valid_https_url(document_url)):
                 flash("Please check your application details. Document links must use HTTPS.")
                 return redirect(url_for("apply_job", job_id=job_id))
             try:
-                age = int(age_value) if age_value else None
-                if age is not None and not 16 <= age <= 100:
+                age = int(age_value)
+                if not 16 <= age <= 100:
                     raise ValueError
                 db.execute(
                     """INSERT INTO applications
