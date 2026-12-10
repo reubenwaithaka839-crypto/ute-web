@@ -154,7 +154,7 @@
                     <li class="nav-item active"><a class="nav-link" href="/profile">Profile</a></li>
                     <!-- LOGOUT BUTTON -->
                     <li class="nav-item ms-2">
-                        <a class="nav-link btn-logout" href="/logout"><i class="fas fa-power-off me-1"></i> Terminate</a>
+                        <form method="POST" action="{{ url_for('logout') }}" class="m-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-link btn-logout bg-transparent"><i class="fas fa-power-off me-1"></i> Terminate</button></form>
                     </li>
                 </ul>
             </div>
@@ -199,6 +199,10 @@
                             <div class="mb-4">
                                 <label class="form-label">Bio / Company Description</label>
                                 <textarea name="bio_or_company" class="form-control" rows="4">{{ user.bio_or_company or '' }}</textarea>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label">Skills</label>
+                                <textarea name="skills" class="form-control" rows="3">{{ user.skills or '' }}</textarea>
                             </div>
                             <div class="text-center">
                                 <button type="submit" class="btn btn-save">Save Changes</button>
