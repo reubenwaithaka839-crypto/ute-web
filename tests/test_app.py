@@ -468,3 +468,42 @@ def test_all_template_post_forms_have_csrf_and_logout_is_not_a_link():
         assert not re.search(r'href="[^"]*/logout', content, re.IGNORECASE), (
             f"Logout must not be a GET link in {template_path.name}"
         )
+
+
+def test_candidate_can_save_and_remove_jobs(client):
+    add_user("shortlist-user", "employee")
+    with ute_app.database() as db:
+        db.execute(
+            "INSERT INTO jobs(title,poster,status,location) VALUES(?,?,?,?)",
+            ("Saved opportunity", "company-one", "active", "Nairobi"),
+        )
+        job_id = db.execute("SELECT id FROM jobs WHERE title=?", ("Saved opportunity",)).fetchone()["id"]
+    login(client, "shortlist-user")
+    response = post_form(client, f"/save_job/{job_id}")
+    assert response.status_code == 302
+    saved = client.get("/saved_jobs")
+    assert saved.status_code == 200
+    assert b"Saved opportunity" in saved.data
+    post_form(client, f"/unsave_job/{job_id}")
+    assert b"Saved opportunity" not in client.get("/saved_jobs").data
+
+
+def test_candidate_can_track_own_applications_only(client):
+    add_user("tracking-employer", "employer")
+    add_user("tracking-candidate", "employee")
+    add_user("other-candidate", "employee")
+    with ute_app.database() as db:
+        db.execute("INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+                   ("Application tracking role", "tracking-employer", "active"))
+        job_id = db.execute("SELECT id FROM jobs WHERE title=?",
+                            ("Application tracking role",)).fetchone()["id"]
+        db.execute("INSERT INTO applications(job_id,applicant_username,full_name,status) VALUES(?,?,?,?)",
+                   (job_id, "tracking-candidate", "Tracking Candidate", "Pending"))
+    login(client, "tracking-candidate")
+    response = client.get("/my_applications")
+    assert response.status_code == 200
+    assert b"Application tracking role" in response.data
+    assert b"Pending" in response.data
+    post_form(client, "/logout")
+    login(client, "other-candidate")
+    assert b"Application tracking role" not in client.get("/my_applications").data
