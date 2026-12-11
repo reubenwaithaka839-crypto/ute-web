@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <title>Saved jobs | UTE</title>
+  <style>
+    :root{--navy:#10243a;--teal:#0d9488;--ink:#172b3d;--muted:#64748b;--line:#e2e8f0;--pale:#f3f8fa}
+    *{box-sizing:border-box}body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+    header{background:var(--navy);color:#fff;padding:20px max(22px,calc((100% - 1040px)/2));display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    header a{color:#d8f5f0;text-decoration:none;font-weight:700}.wrap{max-width:1040px;margin:34px auto;padding:0 20px}
+    h1{color:var(--navy);margin:0 0 8px}.muted{color:var(--muted)}.job{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+    .job h2{margin:0;color:var(--navy);font-size:20px}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .btn{border:0;border-radius:8px;padding:10px 15px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+    .primary{background:var(--teal);color:white}.remove{background:#fff;color:#9f1239;border:1px solid #fecdd3}
+    form{display:inline}.empty{background:#fff;border:1px dashed #cbd5e1;border-radius:14px;padding:30px;text-align:center}
+  </style>
+</head>
+<body>
+<header><strong>UTE · Unemployment to Employment</strong><nav><a href="{{ url_for('dashboard') }}">Dashboard</a> &nbsp; <a href="{{ url_for('my_applications') }}">My applications</a> &nbsp; <a href="{{ url_for('jobs') }}">Browse jobs</a></nav></header>
+<main class="wrap">
+  <h1>Your saved jobs</h1><p class="muted">Keep promising opportunities together and come back when you're ready to apply.</p>
+  {% for job in jobs %}
+  <article class="job">
+    <div><h2>{{ job['title'] }}</h2><p class="muted">{{ job['location'] or 'Location not specified' }} · {{ job['poster'] }}</p><p>{{ job['description'][:260] }}{% if job['description']|length > 260 %}…{% endif %}</p><strong>KES {{ "{:,.0f}".format(job['salary'] or 0) }}</strong></div>
+    <div class="actions"><a class="btn primary" href="{{ url_for('apply_job', job_id=job['id']) }}">View and apply</a><form method="post" action="{{ url_for('unsave_job', job_id=job['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn remove" type="submit">Remove</button></form></div>
+  </article>
+  {% else %}
+  <div class="empty"><h2>No saved jobs yet</h2><p class="muted">Browse current opportunities and save the ones you want to revisit.</p><a class="btn primary" href="{{ url_for('jobs') }}">Explore jobs</a></div>
+  {% endfor %}
+</main>
+</body></html>
