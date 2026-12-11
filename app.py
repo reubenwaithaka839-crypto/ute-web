@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import re
 import math
+import time
 
 try:
     import psycopg
@@ -176,6 +177,39 @@ def database():
     finally:
         db.close()
 
+def create_system_alert(fingerprint, category, severity, title, summary, evidence=""):
+    """Store a minimized operational alert for administrator review only."""
+    with database() as db:
+        db.execute(
+            """INSERT INTO system_alerts
+            (fingerprint,category,severity,title,summary,evidence)
+            VALUES (?,?,?,?,?,?) ON CONFLICT(fingerprint) DO NOTHING""",
+            (fingerprint[:240], category[:40], severity[:16], title[:160],
+             summary[:500], evidence[:500]),
+        )
+
+
+def check_login_failure_alert():
+    """Create one review alert when a network reaches the five-failure threshold."""
+    with database() as db:
+        row = db.execute(
+            """SELECT COUNT(*) AS attempts, MAX(id) AS latest_id
+            FROM auth_attempts WHERE action='login' AND ip_address=?
+            AND created_at >= """ + (
+                "CURRENT_TIMESTAMP - INTERVAL '15 minutes'" if DATABASE_URL
+                else "datetime('now', '-15 minutes')"
+            ),
+            (request_ip(),),
+        ).fetchone()
+    if row and row["attempts"] == 5:
+        create_system_alert(
+            f"login-failures:{request_ip()}:{row['latest_id']}",
+            "SECURITY", "HIGH", "Repeated sign-in failures",
+            "Five failed sign-in attempts were recorded from one reported network address within 15 minutes.",
+            f"Reported network address: {request_ip()}; failed attempts: 5. Address attribution may be affected by proxy configuration.",
+        )
+
+
 def init_db():
     if not DATABASE_URL:
         Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
@@ -250,6 +284,19 @@ def init_db():
             details TEXT DEFAULT '',
             timestamp TEXT DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS system_alerts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            fingerprint TEXT NOT NULL UNIQUE,
+            category TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            title TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            evidence TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'OPEN',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_system_alerts_created
+            ON system_alerts(status, created_at);
         CREATE TABLE IF NOT EXISTS auth_attempts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             action TEXT NOT NULL,
@@ -339,6 +386,23 @@ def health_check():
         app.logger.error("Health check failed: database unavailable")
         return jsonify(status="unavailable"), 503
     return jsonify(status="ok"), 200
+
+
+@app.errorhandler(500)
+def report_internal_server_error(error):
+    """Record a minimized server-error alert without exposing exception details."""
+    endpoint = request.endpoint or "unknown-endpoint"
+    bucket = int(time.time() // 300)
+    try:
+        create_system_alert(
+            f"server-error:{endpoint}:{bucket}", "SYSTEM", "HIGH",
+            "Application server error",
+            "An unhandled server error occurred. Review protected server logs using the incident time and endpoint.",
+            f"Endpoint: {endpoint}; path: {request.path[:160]}",
+        )
+    except Exception:
+        app.logger.error("Unable to persist the server-error alert")
+    return jsonify(error="Internal server error"), 500
 
 def login_required(fn):
     @wraps(fn)
@@ -456,6 +520,7 @@ def login():
             session["is_owner"] = bool(user["is_owner"])
             return redirect(url_for("dashboard"))
         record_auth_attempt("login", identifier)
+        check_login_failure_alert()
         flash("Invalid username or password.")
         return redirect(url_for("login"))
     return render_template("login.html")
@@ -735,6 +800,9 @@ def admin_panel():
         security_alerts = db.execute(
             "SELECT * FROM security_logs ORDER BY timestamp DESC LIMIT 30"
         ).fetchall()
+        system_alerts = db.execute(
+            "SELECT * FROM system_alerts ORDER BY created_at DESC LIMIT 30"
+        ).fetchall()
         # Exact repeated active-job content across different employer accounts.
         # This is a review lead only: legitimate agencies or shared templates can
         # produce matches, so no account action is taken automatically.
@@ -803,6 +871,7 @@ def admin_panel():
         applications_count=applications_count, transaction_summary=transaction_summary,
         recent_transactions=recent_transactions, pending_businesses=pending_businesses,
         all_admins=all_admins, security_alerts=security_alerts,
+        system_alerts=system_alerts,
         login_risk_signals=login_risk_signals,
         duplicate_job_signals=duplicate_job_signals,
         posting_burst_signals=posting_burst_signals,
