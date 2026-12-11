@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a"><title>My applications | UTE</title>
+  <style>
+    :root{--navy:#10243a;--teal:#0d9488;--ink:#172b3d;--muted:#64748b;--line:#e2e8f0;--pale:#f3f8fa}
+    *{box-sizing:border-box}body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+    header{background:var(--navy);color:#fff;padding:20px max(22px,calc((100% - 1040px)/2));display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    header a{color:#d8f5f0;text-decoration:none;font-weight:700}.wrap{max-width:1040px;margin:34px auto;padding:0 20px}
+    h1{color:var(--navy);margin:0 0 8px}.muted{color:var(--muted)}.application{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0}
+    .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.status{border-radius:999px;padding:5px 12px;background:#ecfdf5;color:#047857;font-weight:700;font-size:13px;height:max-content}
+    .status.rejected{background:#fff1f2;color:#be123c}.status.pending{background:#eff6ff;color:#1d4ed8}
+    .empty{background:#fff;border:1px dashed #cbd5e1;border-radius:14px;padding:30px;text-align:center}.btn{background:var(--teal);color:#fff;border-radius:8px;padding:10px 15px;text-decoration:none;font-weight:700;display:inline-block}
+  </style>
+</head>
+<body>
+<header><strong>UTE · Unemployment to Employment</strong><nav><a href="{{ url_for('dashboard') }}">Dashboard</a> &nbsp; <a href="{{ url_for('saved_jobs') }}">Saved jobs</a> &nbsp; <a href="{{ url_for('jobs') }}">Browse jobs</a></nav></header>
+<main class="wrap">
+  <h1>My applications</h1><p class="muted">Follow the progress of every opportunity you've applied for.</p>
+  {% for item in applications %}
+  <article class="application"><div class="top"><div><h2>{{ item['job_title'] }}</h2><p class="muted">{{ item['employer'] }} · {{ item['job_location'] or 'Location not specified' }}</p></div><span class="status {{ item['status']|lower }}">{{ item['status'] }}</span></div><p class="muted">Applied {{ item['timestamp'] }}</p>{% if item['status'] in ['Accepted', 'Offered', 'Hired'] %}<a class="btn" href="{{ url_for('chat', room_id='app-' ~ item['id']) }}">Open employer chat</a>{% endif %}</article>
+  {% else %}
+  <div class="empty"><h2>No applications yet</h2><p class="muted">Your applications will appear here after you apply for a role.</p><a class="btn" href="{{ url_for('jobs') }}">Find opportunities</a></div>
+  {% endfor %}
+</main>
+</body></html>

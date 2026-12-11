@@ -1,26 +1,42 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Available Jobs</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a"><title>Find opportunities | UTE</title>
+  <style>
+    :root{--navy:#10243a;--teal:#0d9488;--ink:#172b3d;--muted:#64748b;--line:#e2e8f0;--pale:#f3f8fa}
+    *{box-sizing:border-box}body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+    header{background:var(--navy);color:#fff;padding:20px max(22px,calc((100% - 1040px)/2));display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    header a{color:#d8f5f0;text-decoration:none;font-weight:700}.wrap{max-width:1040px;margin:34px auto;padding:0 20px}
+    h1{color:var(--navy);margin:0 0 8px}.muted{color:var(--muted)}.job{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+    .job h2{margin:0;color:var(--navy);font-size:20px}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .btn{border:0;border-radius:8px;padding:10px 15px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+    .primary{background:var(--teal);color:white}.outline{background:#fff;color:var(--navy);border:1px solid #cbd5e1}
+    form{display:inline}.empty{background:#fff;border:1px dashed #cbd5e1;border-radius:14px;padding:30px;text-align:center}
+  </style>
 </head>
-<body class="bg-slate-950 text-white p-8">
-    <div class="max-w-4xl mx-auto">
-        <a href="/dashboard" class="text-blue-400 font-bold hover:underline text-sm mb-8 inline-block">← Back to Dashboard</a>
-        <h2 class="text-3xl font-black mb-8">Available Roles</h2>
-        
-        {% for j in jobs %}
-        <div class="bg-slate-900 p-6 mb-6 rounded-2xl border border-white/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-                <h3 class="text-xl font-bold text-blue-400">{{ j['title'] }}</h3>
-                <p class="text-slate-400 text-sm mt-1">{{ j['description'] }}</p>
-                <p class="mt-2 text-yellow-500 font-black">KES {{ "{:,.2f}".format(j['salary']) }}</p>
-            </div>
-            {% if session.get('role') == 'employee' %}
-            <a href="/apply/{{ j['id'] }}" class="bg-blue-600 px-8 py-3 rounded-xl font-bold hover:bg-blue-500 transition text-center w-full md:w-auto">Apply</a>
-            {% endif %}
-        </div>
-        {% endfor %}
-    </div>
-</body>
-</html>
+<body>
+<header><strong>UTE · Unemployment to Employment</strong><nav><a href="{{ url_for('dashboard') }}">Dashboard</a> &nbsp; {% if session.get('role') == 'employee' %}<a href="{{ url_for('saved_jobs') }}">Saved jobs</a> &nbsp; <a href="{{ url_for('my_applications') }}">My applications</a>{% endif %}</nav></header>
+<main class="wrap">
+  <h1>Find your next opportunity</h1><p class="muted">Search by role, location, skills and salary. Results are limited to the latest 100 active vacancies.</p>
+  <form method="get" action="{{ url_for('jobs') }}" class="job" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end">
+    <label>Role or keyword<input name="q" value="{{ filters.q if filters else '' }}" maxlength="120" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <label>County / location<input name="location" value="{{ filters.location if filters else '' }}" maxlength="120" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <label>Required skill<input name="skill" value="{{ filters.skill if filters else '' }}" maxlength="120" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <label>Employment type<select name="employment_type" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="">Any type</option>{% for option in employment_types %}<option value="{{ option }}" {% if filters.employment_type == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+    <label>Work arrangement<select name="work_mode" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="">Any arrangement</option>{% for option in work_modes %}<option value="{{ option }}" {% if filters.work_mode == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+    <label>Minimum salary (KES)<input type="number" min="0" step="1" name="min_salary" value="{{ filters.min_salary if filters else '' }}" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <label>Maximum salary (KES)<input type="number" min="0" step="1" name="max_salary" value="{{ filters.max_salary if filters else '' }}" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <div><button class="btn primary" type="submit">Search jobs</button> <a class="btn outline" href="{{ url_for('jobs') }}">Clear</a></div>
+  </form>
+  <p class="muted">{{ jobs|length }} matching vacancy/vacancies</p>
+  {% for job in jobs %}
+  <article class="job">
+    <div><h2>{{ job['title'] }}</h2><p class="muted">{{ job['location'] or 'Location not specified' }} · {{ job['employment_type'] }} · {{ job['work_mode'] }} · Posted by {{ job['poster'] }}</p><p>{{ job['description'][:320] }}{% if job['description']|length > 320 %}…{% endif %}</p><p><strong>Skills:</strong> {{ job['skills_required'] or 'Not specified' }}</p><strong>KES {{ "{:,.0f}".format(job['salary'] or 0) }}</strong></div>
+    <div class="actions">{% if session.get('role') == 'employee' %}<form method="post" action="{{ url_for('save_job', job_id=job['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn outline" type="submit">Save job</button></form><a class="btn primary" href="{{ url_for('apply_job', job_id=job['id']) }}">Apply</a>{% endif %}{% if session.get('role') == 'employer' and job['poster'] == session.get('username') %}<a class="btn outline" href="{{ url_for('view_applicants', job_id=job['id']) }}">Review applicants</a>{% endif %}</div>
+  </article>
+  {% else %}
+  <div class="empty"><h2>No active opportunities right now</h2><p class="muted">Please check back soon.</p></div>
+  {% endfor %}
+</main>
+</body></html>

@@ -1,101 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>System Access</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <style>
-        :root {
-            --bg-dark: #050a14;
-            --accent-cyan: #06b6d4;
-        }
-        body {
-            background-color: var(--bg-dark);
-            background: radial-gradient(circle at top right, #1e293b, #000);
-            color: #fff;
-            height: 100vh;
-            display: flex;
-            align-items: center;
-            font-family: 'Segoe UI', sans-serif;
-        }
-        .login-card {
-            background: rgba(15, 23, 42, 0.9);
-            border: 1px solid #334155;
-            padding: 40px;
-            border-radius: 15px;
-            box-shadow: 0 0 30px rgba(6, 182, 212, 0.1);
-            backdrop-filter: blur(10px);
-            width: 100%;
-            max-width: 450px;
-        }
-        .form-control {
-            background: #0f172a;
-            border: 1px solid #334155;
-            color: #fff;
-            margin-bottom: 20px;
-            padding: 12px;
-        }
-        .form-control:focus {
-            background: #1e293b;
-            border-color: var(--accent-cyan);
-            color: #fff;
-            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
-        }
-        .btn-cyber {
-            width: 100%;
-            background: var(--accent-cyan);
-            color: #000;
-            border: none;
-            padding: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            transition: all 0.3s ease;
-            box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
-        }
-        .btn-cyber:hover {
-            background: #22d3ee;
-            box-shadow: 0 0 30px var(--accent-cyan);
-        }
-        .link-glow {
-            color: var(--accent-cyan);
-            text-decoration: none;
-            transition: 0.3s;
-        }
-        .link-glow:hover {
-            color: #fff;
-            text-shadow: 0 0 10px var(--accent-cyan);
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <title>Log in | UTE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--navy:#10243a;--teal:#0d9488;--teal-dark:#0f766e;--ink:#172b3d;--muted:#64748b;--line:#dce6eb;--pale:#f2f7f8}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:28px 16px;display:grid;place-items:center;font-family:"DM Sans",sans-serif;color:var(--ink);background:linear-gradient(135deg,#f4f8fa 0%,#e8f3f2 52%,#f8fafc 100%)}
+    .login-shell{width:min(100%,460px)}
+    .brand{display:flex;justify-content:center;align-items:center;gap:11px;margin-bottom:22px;color:var(--navy);font:800 25px Manrope,sans-serif;letter-spacing:-.8px}
+    .brandmark{width:40px;height:40px;border-radius:12px;background:var(--teal);color:white;display:grid;place-items:center;font-size:18px}
+    .login-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(25px,6vw,42px);box-shadow:0 22px 65px rgba(16,36,58,.10)}
+    h1{margin:0 0 8px;text-align:center;color:var(--navy);font:800 27px Manrope,sans-serif;letter-spacing:-.8px}
+    .intro{text-align:center;color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 27px}
+    label{display:block;font-size:13px;font-weight:700;color:#334155;margin:0 0 7px}
+    .field{margin-bottom:18px}
+    input{width:100%;padding:13px 14px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:var(--ink);font:15px "DM Sans",sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+    input:focus{border-color:var(--teal);box-shadow:0 0 0 4px rgba(13,148,136,.12)}
+    .submit{width:100%;border:0;border-radius:9px;padding:14px;background:var(--teal);color:#fff;font:700 15px "DM Sans",sans-serif;cursor:pointer;transition:background .2s,transform .2s}
+    .submit:hover{background:var(--teal-dark);transform:translateY(-1px)}
+    .alert{padding:12px 14px;margin-bottom:18px;border-radius:9px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:13px;text-align:left}
+    .links{text-align:center;margin-top:23px;font-size:13px;color:var(--muted);line-height:2}
+    a{color:var(--teal-dark);font-weight:700;text-decoration:none}
+    a:hover{text-decoration:underline}
+    .back{display:inline-block;margin-top:5px;color:#526579;font-weight:600}
+  </style>
 </head>
 <body>
-    <div class="container d-flex justify-content-center">
-        <div class="login-card text-center">
-            <h2 class="mb-4" style="color:var(--accent-cyan); font-weight:bold; letter-spacing: 1px;">SYSTEM ACCESS</h2>
-            
-            {% with messages = get_flashed_messages() %}
-                {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert alert-danger mb-3" style="border-color: #ef4444; background: rgba(239, 68, 68, 0.2); color: #fca5a5;">
-                            <i class="fas fa-exclamation-circle"></i> {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-
-            <form method="POST">
-                <input type="text" name="username" class="form-control" placeholder="Username" required>
-                <input type="password" name="password" class="form-control" placeholder="Passcode" required>
-                <button type="submit" class="btn btn-cyber">Log In</button>
-            </form>
-            
-            <div class="mt-4">
-                <p>New Entity? <a href="/terms" class="link-glow">Initialize Protocol (Register)</a></p>
-                <a href="/" class="link-glow"><i class="fas fa-arrow-left"></i> Return to Portal</a>
-            </div>
+  <main class="login-shell">
+    <div class="brand"><span class="brandmark">U</span><span>UTE</span></div>
+    <section class="login-card">
+      <h1>Welcome back</h1>
+      <p class="intro">Sign in to continue to your UTE account.</p>
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert" role="alert">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      <form method="POST" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="username">Username or email address</label>
+          <input id="username" type="text" name="username" placeholder="Enter your username or email" autocomplete="username" maxlength="254" autocapitalize="none" spellcheck="false" required>
         </div>
-    </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+        </div>
+        <button class="submit" type="submit">Log in to UTE</button>
+      </form>
+      <div class="links">
+        <div>New to UTE? <a href="{{ url_for('terms') }}">Create an account</a></div>
+        <a class="back" href="{{ url_for('portal') }}">← Back to home</a>
+      </div>
+    </section>
+  </main>
 </body>
 </html>

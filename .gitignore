@@ -4,3 +4,9 @@ venv/
 env/
 *.db
 .DS_Store
+
+.env
+.env.*
+!.env.example
+instance/
+*.sqlite3

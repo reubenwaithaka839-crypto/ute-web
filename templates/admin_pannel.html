@@ -1,286 +1,193 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RW Prestige - God Admin Chamber</title>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <style>
-        :root {
-            --bg-dark: #050a14;
-            --panel-bg: #0f172a;
-            --text-primary: #e2e8f0;
-            --accent-cyan: #06b6d4;
-            --accent-green: #10b981;
-            --accent-red: #ef4444;
-            --border-glow: 0 0 10px rgba(6, 182, 212, 0.5);
-        }
-
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-primary);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        .navbar {
-            background-color: rgba(15, 23, 42, 0.95);
-            border-bottom: 1px solid var(--accent-cyan);
-            box-shadow: var(--border-glow);
-        }
-
-        .navbar-brand {
-            color: var(--accent-cyan) !important;
-            font-weight: bold;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-
-        .stat-card {
-            background-color: var(--panel-bg);
-            border: 1px solid #334155;
-            border-radius: 10px;
-            padding: 20px;
-            text-align: center;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
-            transition: transform 0.3s ease;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-5px);
-            border-color: var(--accent-cyan);
-        }
-
-        .stat-number {
-            font-size: 2.5rem;
-            font-weight: bold;
-            color: var(--accent-cyan);
-        }
-
-        .section-header {
-            border-bottom: 2px solid var(--accent-cyan);
-            padding-bottom: 10px;
-            margin-bottom: 20px;
-            margin-top: 40px;
-            color: var(--accent-cyan);
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-        }
-
-        .user-list {
-            background-color: var(--panel-bg);
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        .user-item {
-            padding: 15px;
-            border-bottom: 1px solid #1e293b;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .user-item:last-child {
-            border-bottom: none;
-        }
-
-        .user-info h5 {
-            margin: 0;
-            color: #fff;
-        }
-
-        .user-info small {
-            color: #94a3b8;
-        }
-
-        .btn-neon {
-            background: transparent;
-            border: 1px solid var(--accent-cyan);
-            color: var(--accent-cyan);
-            padding: 5px 15px;
-            border-radius: 5px;
-            transition: all 0.3s;
-            font-size: 0.8rem;
-        }
-
-        .btn-neon:hover {
-            background: var(--accent-cyan);
-            color: #000;
-            box-shadow: 0 0 15px var(--accent-cyan);
-        }
-
-        .btn-danger-neon {
-            border-color: var(--accent-red);
-            color: var(--accent-red);
-        }
-
-        .btn-danger-neon:hover {
-            background: var(--accent-red);
-            color: #fff;
-            box-shadow: 0 0 15px var(--accent-red);
-        }
-
-        .alert-log {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 0.9rem;
-            background: rgba(239, 68, 68, 0.1);
-            border-left: 3px solid var(--accent-red);
-        }
-
-        .form-control {
-            background-color: #0f172a;
-            border: 1px solid #334155;
-            color: #fff;
-        }
-
-        .form-control:focus {
-            background-color: #1e293b;
-            border-color: var(--accent-cyan);
-            color: #fff;
-            box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1728">
+  <meta name="description" content="UTE platform administration and operational oversight.">
+  <title>UTE | Admin Command Centre</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:light;--navy:#101d32;--navy2:#172943;--ink:#18263a;--muted:#718096;--line:#e5eaf1;--canvas:#f4f7fb;--white:#fff;--teal:#087f8c;--teal-soft:#e6f5f5;--green:#16866b;--green-soft:#e8f6f0;--amber:#9a6414;--amber-soft:#fff5df;--red:#b83b4b;--red-soft:#fff0f1;--blue:#315e9c;--blue-soft:#edf3ff;--shadow:0 8px 26px rgba(18,38,63,.055)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:88px}body{margin:0;background:var(--canvas);color:var(--ink);font:14px "DM Sans",sans-serif}a{color:inherit}.layout{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:250px;background:var(--navy);color:#d9e4f0;padding:25px 17px;display:flex;flex-direction:column;z-index:5}.brand{padding:2px 12px 27px;font:800 22px Manrope;letter-spacing:-.7px;color:#fff}.brand span{color:#52c7c1}.brand small{display:block;margin-top:5px;color:#8fa3b9;font:600 9px "DM Sans";letter-spacing:1.8px}.nav-label{padding:13px 12px 7px;color:#8297ae;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}.nav a{display:flex;align-items:center;gap:12px;margin:3px 0;padding:11px 12px;border-radius:9px;color:#b9c8d9;text-decoration:none;font-weight:600;font-size:12px;transition:background .15s,color .15s}.nav a:hover,.nav a:focus-visible{background:#203650;color:#fff;outline:none}.nav .nav-icon{width:18px;text-align:center;color:#81bfc2;font-size:15px}.sidebar-foot{margin-top:auto;padding:15px 12px;border-top:1px solid #293d55;color:#90a4ba;font-size:10px;line-height:1.8}.workspace{margin-left:250px;min-width:0}.topbar{height:70px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;gap:15px}.topbar-title{font:700 13px Manrope}.topbar-sub{display:block;margin-top:3px;color:var(--muted);font-size:10px}.top-actions{display:flex;align-items:center;gap:16px;color:var(--muted);font-size:11px}.top-actions a{color:var(--teal);font-weight:700;text-decoration:none}.signout{display:inline}.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;padding:10px 14px;background:var(--teal);color:white;font:700 11px "DM Sans";text-decoration:none;cursor:pointer}.btn:hover{filter:brightness(.94)}.btn-outline{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn-danger{background:#fff;color:var(--red);border:1px solid #efcbd0}.main{max-width:1500px;margin:0 auto;padding:31px 34px 55px}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}.eyebrow{color:var(--teal);font-size:9px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase}.heading h1{margin:6px 0 7px;color:var(--navy);font:800 clamp(25px,3vw,34px) Manrope;letter-spacing:-1.2px}.heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.session-pill,.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:30px;background:var(--green-soft);color:var(--green);font-size:9px;font-weight:800;letter-spacing:.35px;white-space:nowrap}.pill.amber{background:var(--amber-soft);color:var(--amber)}.pill.blue{background:var(--blue-soft);color:var(--blue)}.pill.red{background:var(--red-soft);color:var(--red)}.flash{padding:12px 15px;margin:0 0 16px;border:1px solid #f0d7ad;border-radius:9px;background:#fff8eb;color:#80521a;font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.stat,.panel{background:var(--white);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}.stat{padding:17px 18px;min-width:0}.stat-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:10px;font-weight:700}.stat-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:var(--teal-soft);color:var(--teal);font-size:14px}.stat strong{display:block;margin:11px 0 3px;color:var(--navy);font:800 27px Manrope;letter-spacing:-.8px}.stat small{color:var(--muted);font-size:10px}.section{margin-top:20px;scroll-margin-top:88px}.section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}.section-title h2{margin:0;color:var(--navy);font:800 17px Manrope;letter-spacing:-.4px}.section-title p{margin:4px 0 0;color:var(--muted);font-size:10px}.panel{padding:19px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.panel h3{margin:0;color:var(--navy);font:700 13px Manrope}.panel-note{color:var(--muted);font-size:10px}.columns{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:14px}.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.metric{padding:13px;border:1px solid #edf1f5;border-radius:9px;background:#f8fafc}.metric span{display:block;color:var(--muted);font-size:10px}.metric strong{display:block;margin-top:5px;color:var(--navy);font:800 21px Manrope}.notice{margin-top:12px;padding:12px 13px;border:1px solid #f0dfbb;border-radius:9px;background:#fff9ed;color:#76501e;font-size:10px;line-height:1.65}.info-box{padding:13px;border:1px solid #dcebea;border-radius:10px;background:#f4fbfa;color:#365c61;font-size:11px;line-height:1.7}.info-box strong{display:block;margin-bottom:4px;color:#175c61;font:700 12px Manrope}.table-wrap{width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th{padding:10px;color:#8190a3;border-bottom:1px solid var(--line);font-size:9px;letter-spacing:.8px;text-transform:uppercase}td{padding:11px 10px;border-bottom:1px solid #edf1f5;color:#425166;font-size:10px}tr:last-child td{border-bottom:0}td strong{color:var(--ink)}.muted,.footnote{color:var(--muted)}.footnote{margin:11px 0 0;font-size:10px;line-height:1.7}.security{font:10px ui-monospace,SFMono-Regular,Consolas,monospace;max-width:430px;overflow-wrap:anywhere;white-space:normal}.form-row{display:flex;gap:9px;flex-wrap:wrap}.field{flex:1;min-width:190px;padding:10px 11px;border:1px solid #d9e1ea;border-radius:8px;background:#fff;color:var(--ink);font:12px "DM Sans"}.field:focus{outline:3px solid #087f8c22;border-color:var(--teal)}.empty{padding:17px;text-align:center;color:var(--muted);font-size:11px}.owner{background:var(--blue-soft);color:var(--blue)}.footer-note{margin-top:22px;padding:14px 2px;border-top:1px solid var(--line);color:#8996a7;font-size:10px;line-height:1.7}
+    @media(max-width:1100px){.sidebar{width:220px}.workspace{margin-left:220px}.main{padding:25px 22px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}}
+    @media(max-width:720px){.sidebar{position:sticky;top:0;width:100%;height:auto;padding:10px 12px 8px}.brand{padding:0 5px 9px;font-size:19px}.brand small{display:none}.nav-label,.sidebar-foot{display:none}.nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}.nav a{flex:0 0 auto;margin:0;padding:9px 10px;font-size:10px}.nav-icon{display:none}.workspace{margin-left:0}.topbar{height:auto;min-height:58px;padding:10px 15px}.top-actions{gap:9px}.top-actions .signed{display:none}.main{padding:22px 14px 40px}.heading{align-items:flex-start;flex-direction:column}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:23px}.metric-grid{grid-template-columns:1fr 1fr}.panel{padding:14px}.section-title h2{font-size:15px}}
+    @media(max-width:380px){.stats{grid-template-columns:1fr 1fr}.stat-top{font-size:9px}.top-actions{font-size:10px}.metric-grid{grid-template-columns:1fr}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  </style>
 </head>
 <body>
-
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark">
-        <div class="container">
-            <a class="navbar-brand" href="/dashboard"><i class="fas fa-network-wired"></i> RW PRESTIGE SYSTEM</a>
-            <div class="navbar-nav ms-auto">
-                <span class="nav-link">God Admin: <strong style="color:var(--accent-green)">REUBEN</strong></span>
-                <a class="nav-link" href="/dashboard">Exit Chamber</a>
-                <a class="nav-link text-danger" href="/logout">Terminate Session</a>
-            </div>
-        </div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">UTE <span>/ CONTROL</span><small>PLATFORM OPERATIONS</small></div>
+    <div class="nav-label">Workspace</div>
+    <nav class="nav" aria-label="Admin navigation">
+      <a href="#overview"><span class="nav-icon">◈</span>Overview</a>
+      <a href="#people"><span class="nav-icon">♙</span>People & access</a>
+      <a href="#employment"><span class="nav-icon">▤</span>Employment</a>
+      <a href="#finance"><span class="nav-icon">◉</span>Financial records</a>
+      <a href="#intelligence"><span class="nav-icon">✳</span>Intelligence</a>
+      <a href="#security"><span class="nav-icon">⌑</span>Security centre</a>
     </nav>
+    <div class="sidebar-foot">UTE ADMINISTRATIVE WORKSPACE<br>Restricted access · Activity is audited<br>Founder-controlled permissions</div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div><span class="topbar-title">Admin command centre</span><span class="topbar-sub">Operational oversight & platform governance</span></div>
+      <div class="top-actions"><span class="signed">Signed in as <strong>{{ session.username }}</strong></span><a href="{{ url_for('dashboard') }}">Exit admin</a><form class="signout" method="POST" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline" type="submit">Sign out</button></form></div>
+    </header>
+    <main class="main" id="overview">
+      {% with messages=get_flashed_messages() %}{% for message in messages %}<div class="flash" role="status">{{ message }}</div>{% endfor %}{% endwith %}
+      <div class="heading">
+        <div><div class="eyebrow">Executive overview</div><h1>Good to have you back.</h1><p>A clear view of UTE's employment network, administration and operational signals.</p></div>
+        <span class="session-pill">● &nbsp; ADMIN SESSION ACTIVE</span>
+      </div>
+      <section class="stats" aria-label="Platform statistics">
+        <article class="stat"><div class="stat-top"><span>Registered accounts</span><span class="stat-icon">♙</span></div><strong>{{ users_count }}</strong><small>All account types</small></article>
+        <article class="stat"><div class="stat-top"><span>Job seekers</span><span class="stat-icon">◎</span></div><strong>{{ employee_count }}</strong><small>Employee accounts</small></article>
+        <article class="stat"><div class="stat-top"><span>Employers</span><span class="stat-icon">▣</span></div><strong>{{ employer_count }}</strong><small>Employer accounts</small></article>
+        <article class="stat"><div class="stat-top"><span>Active vacancies</span><span class="stat-icon">▤</span></div><strong>{{ active_jobs }}</strong><small>{{ jobs_count }} total vacancies</small></article>
+      </section>
 
-    <div class="container mt-4">
-        <!-- Flash Messages -->
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                {% for message in messages %}
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert" style="background: rgba(239, 68, 68, 0.2); border-color: var(--accent-red); color: #fff;">
-                        <i class="fas fa-exclamation-triangle"></i> {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        <!-- Stats Row -->
-        <div class="row">
-            <div class="col-md-4">
-                <div class="stat-card">
-                    <div class="stat-number">{{ users_count }}</div>
-                    <div>Total Registered Entities</div>
-                </div>
+      <section class="section" id="employment">
+        <div class="section-title"><div><h2>Employment performance</h2><p>Current totals from the platform database</p></div><span class="pill blue">LIVE DATABASE COUNTS</span></div>
+        <div class="columns">
+          <article class="panel">
+            <div class="panel-head"><h3>Network activity</h3><span class="panel-note">Platform-wide totals</span></div>
+            <div class="metric-grid">
+              <div class="metric"><span>Applications received</span><strong>{{ applications_count }}</strong></div>
+              <div class="metric"><span>Total vacancies</span><strong>{{ jobs_count }}</strong></div>
+              <div class="metric"><span>Pending employer reviews</span><strong>{{ pending_businesses|length }}</strong></div>
             </div>
-            <div class="col-md-4">
-                <div class="stat-card">
-                    <div class="stat-number" style="color: var(--accent-green)">{{ all_admins|length }}</div>
-                    <div>Active Administrators</div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="stat-card">
-                    <div class="stat-number" style="color: var(--accent-red)">{{ security_alerts|length }}</div>
-                    <div>Security Incidents</div>
-                </div>
-            </div>
+            <div class="notice">Employer verification is intentionally restricted until document checks, reviewer accountability and a formal appeal process are implemented.</div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>Platform governance</h3><span class="pill">CONTROLLED</span></div>
+            <div class="info-box"><strong>Human approval remains in control</strong>Account deletion, employer verification and financial execution are not available from this dashboard. This protects members while the required safeguards are developed.</div>
+            <p class="footnote">Use the security and intelligence sections below to review recorded events and understand which monitoring capabilities are currently available.</p>
+          </article>
         </div>
+      </section>
 
-        <!-- Promote New Admin -->
-        <div class="row mt-4">
-            <div class="col-md-12">
-                <div class="section-header"><i class="fas fa-user-plus"></i> Grant New Clearance</div>
-                <div class="p-3" style="background: var(--panel-bg); border-radius: 8px; border: 1px solid #334155;">
-                    <form action="/admin/grant_admin_access" method="POST" class="row g-3 align-items-end">
-                        <div class="col-md-4">
-                            <label class="form-label text-muted">Select User</label>
-                            <select name="username" class="form-select form-control">
-                                {% for user in potential_admins %}
-                                    <option value="{{ user.username }}">{{ user.username }} ({{ user.role }})</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-muted">Set Admin Password</label>
-                            <input type="text" name="new_password" class="form-control" placeholder="Enter secure password" required>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-neon w-100"><i class="fas fa-check"></i> Authorize Admin</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+      <section class="section" id="people">
+        <div class="section-title"><div><h2>People & access</h2><p>Administrator permissions and employer review queue</p></div></div>
+        <article class="panel">
+          <div class="panel-head"><h3>Administrator directory</h3><span class="panel-note">{{ all_admins|length }} administrators</span></div>
+          {% if session.get('is_owner') %}
+          <form method="POST" action="{{ url_for('grant_admin_access') }}" class="form-row">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input class="field" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]+" placeholder="Existing UTE username" aria-label="Existing UTE username" required>
+            <button class="btn" type="submit">Grant admin access</button>
+          </form>
+          <p class="footnote">Only grant access to trusted people who have already registered. Administrator activity is recorded.</p>
+          {% else %}<div class="notice">Administrator permission changes are reserved for the founder/owner.</div>{% endif %}
+          <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Account</th><th>Email</th><th>Permission level</th><th>Management</th></tr></thead><tbody>
+          {% for admin in all_admins %}<tr><td><strong>{{ admin.username }}</strong></td><td>{{ admin.email }}</td><td>{% if admin.is_owner %}<span class="pill owner">FOUNDER / OWNER</span>{% else %}<span class="pill blue">ADMINISTRATOR</span>{% endif %}</td><td>{% if session.get('is_owner') and not admin.is_owner %}<form method="POST" action="{{ url_for('dismantle_admin',target_user=admin.username) }}" onsubmit="return confirm('Revoke administrator access for this account?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger" type="submit">Revoke access</button></form>{% elif admin.is_owner %}<span class="muted">Protected owner</span>{% else %}<span class="muted">Owner only</span>{% endif %}</td></tr>{% else %}<tr><td colspan="4" class="empty">No administrator accounts found.</td></tr>{% endfor %}
+          </tbody></table></div>
+        </article>
+        <article class="panel" style="margin-top:13px">
+          <div class="panel-head"><h3>Employer verification queue</h3><span class="pill amber">{{ pending_businesses|length }} awaiting review</span></div>
+          <div class="table-wrap"><table><thead><tr><th>Business account</th><th>Email</th><th>Registration reference</th><th>Review status</th></tr></thead><tbody>
+          {% for biz in pending_businesses %}<tr><td><strong>{{ biz.username }}</strong></td><td>{{ biz.email }}</td><td>{{ biz.business_reg_no or 'Not supplied' }}</td><td><span class="pill amber">PENDING HUMAN REVIEW</span></td></tr>{% else %}<tr><td colspan="4" class="empty">No employer accounts are awaiting review.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">This queue is informational only. Verification actions remain disabled until the review workflow is ready.</p>
+        </article>
+      </section>
+
+      <section class="section" id="finance">
+        <div class="section-title"><div><h2>Financial records</h2><p>Read-only visibility; no payment actions are available</p></div><span class="pill amber">READ ONLY</span></div>
+        <article class="panel">
+          <div class="metric-grid">
+            <div class="metric"><span>Recorded transaction entries</span><strong>{{ transaction_summary.count }}</strong></div>
+            <div class="metric"><span>Sum of recorded amounts</span><strong>{{ "%.2f"|format(transaction_summary.volume or 0) }}</strong></div>
+            <div class="metric"><span>Payment execution</span><strong style="font-size:15px">Disabled</strong></div>
+          </div>
+          <div class="notice">The recorded amount sum is not a verified cash balance, revenue figure or withdrawable amount. Deposits, withdrawals and transfers remain disabled until double-entry accounting, reconciliation, provider controls and legal review are complete.</div>
+          <div class="panel-head" style="margin-top:19px"><h3>Recent transaction records</h3><span class="panel-note">Latest 20 entries</span></div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Sender</th><th>Receiver</th><th>Type</th><th>Amount</th></tr></thead><tbody>
+          {% for tx in recent_transactions %}<tr><td>{{ tx.timestamp }}</td><td>{{ tx.sender }}</td><td>{{ tx.receiver }}</td><td>{{ tx.type }}</td><td>{{ "%.2f"|format(tx.amount) }}</td></tr>{% else %}<tr><td colspan="5" class="empty">No transaction records yet.</td></tr>{% endfor %}
+          </tbody></table></div>
+        </article>
+      </section>
+
+      <section class="section" id="intelligence">
+        <div class="section-title"><div><h2>UTE intelligence & quality</h2><p>Monitoring roadmap and evidence-based operational review</p></div><span class="pill amber">FOUNDATION PHASE</span></div>
+        <article class="panel" style="margin-bottom:13px">
+          <div class="panel-head"><h3>Admin-only system alert inbox</h3><span class="pill amber">{{ system_alerts|length }} recent alerts</span></div>
+          <p class="footnote" style="margin:0 0 10px">Visible only inside the administrator command centre. Alerts contain minimized evidence and require human review; they do not trigger account penalties or automatic repairs.</p>
+          <div class="table-wrap"><table><thead><tr><th>Time</th><th>Severity</th><th>Category</th><th>Finding</th><th>Evidence / next step</th><th>Status</th></tr></thead><tbody>
+          {% for alert in system_alerts %}<tr><td>{{ alert.created_at }}</td><td><span class="pill {% if alert.severity == 'HIGH' or alert.severity == 'CRITICAL' %}red{% else %}amber{% endif %}">{{ alert.severity }}</span></td><td>{{ alert.category }}</td><td><strong>{{ alert.title }}</strong><br>{{ alert.summary }}</td><td class="security">{{ alert.evidence or 'Review protected operational logs.' }}</td><td><span class="pill amber">{{ alert.status }}</span></td></tr>{% else %}<tr><td colspan="6" class="empty">No system alerts have been recorded.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">The inbox currently receives repeated sign-in threshold alerts and unhandled server-error reports. It is an automated rule-based foundation, not a connected AI model or complete intrusion-detection system.</p>
+        </article>
+        <div class="columns">
+          <article class="panel">
+            <div class="panel-head"><h3>Quality inspection</h3><span class="pill blue">AUTOMATED CI</span></div>
+            <div class="info-box"><strong>What the first monitoring layer can check</strong>Automated test results, Python security findings, vulnerable dependencies and failed deployment checks can be collected through GitHub Actions. Reports should identify the affected component, evidence and suggested remediation.</div>
+            <p class="footnote">This dashboard does not currently receive live CI results or run an AI code reviewer. Those integrations require a secure reporting endpoint and verified CI data.</p>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>Fraud signal review</h3><span class="pill amber">HUMAN REVIEW</span></div>
+            <div class="info-box"><strong>Planned detection signals</strong>Duplicate account patterns, repeated suspicious sign-ins, unusual employer changes and coordinated job-posting behaviour can be scored for review. A signal is not proof of fraud.</div>
+            <p class="footnote">No automated fraud score or account sanctions are active. Any future enforcement must include evidence, an appeal path and human authorization.</p>
+          </article>
         </div>
+        <article class="panel" style="margin-top:13px">
+          <div class="panel-head"><h3>Repeated job content across employers</h3><span class="pill amber">{{ duplicate_job_signals|length }} patterns for review</span></div>
+          <p class="footnote" style="margin:0 0 10px">Exact matches on active job title, description and location, posted by at least two employer accounts. Shared templates and legitimate recruitment agencies can create matches; review the evidence before drawing conclusions.</p>
+          <div class="table-wrap"><table><thead><tr><th>Matching job title</th><th>Location</th><th>Postings</th><th>Employer accounts</th><th>Latest posting</th><th>Review status</th></tr></thead><tbody>
+            {% for signal in duplicate_job_signals %}<tr><td><strong>{{ signal.title }}</strong></td><td>{{ signal.location or 'Not specified' }}</td><td>{{ signal.posting_count }}</td><td>{{ signal.employer_count }}</td><td>{{ signal.latest_posted }}</td><td><span class="pill amber">HUMAN REVIEW</span></td></tr>{% else %}<tr><td colspan="6" class="empty">No cross-employer exact-content matches detected.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">This rule is a narrow exact-match signal, not an AI verdict or proof of fraud. No employer is automatically blocked, penalized or hidden.</p>
+        </article>
+        <article class="panel" style="margin-top:13px">
+          <div class="panel-head"><h3>Employer posting bursts</h3><span class="pill amber">{{ posting_burst_signals|length }} patterns for review</span></div>
+          <p class="footnote" style="margin:0 0 10px">Four or more active job listings created by one employer account within the last hour. Legitimate bulk recruitment can trigger this signal; it is a review lead, not a fraud finding.</p>
+          <div class="table-wrap"><table><thead><tr><th>Employer account</th><th>Active postings in one hour</th><th>Latest posting</th><th>Review status</th></tr></thead><tbody>
+            {% for signal in posting_burst_signals %}<tr><td><strong>{{ signal.employer }}</strong></td><td>{{ signal.posting_count }}</td><td>{{ signal.latest_posted }}</td><td><span class="pill amber">HUMAN REVIEW</span></td></tr>{% else %}<tr><td colspan="4" class="empty">No employer posting bursts detected in the last hour.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">No jobs are hidden and no employer account is restricted automatically.</p>
+        </article>
+        <article class="panel" style="margin-top:13px">
+          <div class="panel-head"><h3>Recommended monitoring controls</h3><span class="panel-note">Implementation status</span></div>
+          <div class="table-wrap"><table><thead><tr><th>Control</th><th>Purpose</th><th>Current position</th></tr></thead><tbody>
+            <tr><td><strong>Database-backed health endpoint</strong></td><td>Allow uptime checks to verify app and database readiness</td><td><span class="pill blue">ACTIVE /healthz</span></td></tr>
+            <tr><td><strong>Automated application tests</strong></td><td>Catch broken routes and workflows</td><td><span class="pill blue">CI TESTS</span></td></tr>
+            <tr><td><strong>Dependency vulnerability audit</strong></td><td>Identify packages with known vulnerabilities</td><td><span class="pill blue">ACTIVE CI AUDIT</span></td></tr>
+            <tr><td><strong>Python static security scan</strong></td><td>Flag risky code patterns for review</td><td><span class="pill blue">ACTIVE BANDIT SCAN</span></td></tr>
+            <tr><td><strong>Exact duplicate job-content signal</strong></td><td>Flag identical active listings across employer accounts</td><td><span class="pill blue">LIMITED RULE-BASED REVIEW</span></td></tr>
+            <tr><td><strong>Employer posting-burst signal</strong></td><td>Flag four or more active listings in one hour</td><td><span class="pill blue">LIMITED RULE-BASED REVIEW</span></td></tr>
+            <tr><td><strong>Profile-change audit</strong></td><td>Record changed profile field names without profile contents</td><td><span class="pill blue">ACTIVE AUDIT LOG</span></td></tr>
+            <tr><td><strong>Job-posting audit</strong></td><td>Record successful job creation without job description text</td><td><span class="pill blue">ACTIVE AUDIT LOG</span></td></tr>
+            <tr><td><strong>Broader fraud anomaly detection</strong></td><td>Prioritize unusual account and employer activity</td><td><span class="pill amber">NOT ACTIVE</span></td></tr>
+            <tr><td><strong>AI-assisted incident summaries</strong></td><td>Explain verified findings and suggest fixes</td><td><span class="pill amber">NOT ACTIVE</span></td></tr>
+          </tbody></table></div>
+        </article>
+      </section>
 
-        <!-- Security Logs -->
-        {% if security_alerts %}
-        <div class="section-header"><i class="fas fa-shield-alt"></i> Security Intrusion Logs</div>
-        <div class="user-list mb-4">
-            {% for log in security_alerts %}
-                <div class="user-item">
-                    <div class="user-info">
-                        <h5 style="color: var(--accent-red)"><i class="fas fa-user-secret"></i> {{ log.username }}</h5>
-                        <small>{{ log.timestamp }} | ATTEMPT: {{ log.action }}</small>
-                    </div>
-                    <div class="text-end">
-                        <span class="badge bg-danger">Threat Detected</span>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-
-        <!-- Existing Admins -->
-        <div class="section-header"><i class="fas fa-users-cog"></i> Current Administration</div>
-        <div class="user-list mb-4">
-            {% for admin in all_admins %}
-                <div class="user-item">
-                    <div class="user-info">
-                        <h5>{{ admin.username }}</h5>
-                        <small>Role: {{ admin.role }} | Verified: {{ 'Yes' if admin.is_verified_business else 'No' }}</small>
-                    </div>
-                    <div>
-                        {% if admin.username != 'REUBEN' %}
-                        <form action="/admin/dismantle_admin/{{ admin.username }}" method="POST" style="display:inline;">
-                            <button class="btn btn-neon btn-danger-neon"><i class="fas fa-trash"></i> Revoke Access</button>
-                        </form>
-                        {% else %}
-                        <span class="badge bg-success">GOD ADMIN</span>
-                        {% endif %}
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
-
-        <!-- Pending Business Verifications -->
-        <div class="section-header"><i class="fas fa-building"></i> Pending Business Verification</div>
-        <div class="user-list">
-            {% if pending_businesses %}
-                {% for biz in pending_businesses %}
-                <div class="user-item">
-                    <div class="user-info">
-                        <h5>{{ biz.username }}</h5>
-                        <small>{{ biz.email }} | Reg: {{ biz.business_reg_no }}</small>
-                    </div>
-                    <form action="/admin/verify_business/{{ biz.id }}" method="POST">
-                        <button class="btn btn-neon"><i class="fas fa-check-circle"></i> Verify Entity</button>
-                    </form>
-                </div>
-                {% endfor %}
-            {% else %}
-                <div class="p-3 text-center text-muted">No pending business verifications.</div>
-            {% endif %}
-        </div>
-
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+      <section class="section" id="security">
+        <div class="section-title"><div><h2>Security centre</h2><p>Recorded security events and administrative audit trail</p></div><span class="pill blue">LATEST 30 EVENTS</span></div>
+        <article class="panel">
+          <div class="panel-head"><h3>Repeated sign-in failure signals</h3><span class="pill amber">15-MINUTE WINDOW</span></div>
+          <p class="footnote" style="margin:0 0 10px">Rule-based alerts for five or more failed sign-in attempts from one network address. Shared networks and legitimate mistakes can trigger this signal; it is not proof of an attack.</p>
+          <div class="table-wrap"><table><thead><tr><th>Reported network address</th><th>Failed attempts</th><th>Accounts targeted</th><th>Latest attempt</th><th>Review status</th></tr></thead><tbody>
+          {% for signal in login_risk_signals %}<tr><td><strong>{{ signal.ip_address }}</strong></td><td>{{ signal.attempts }}</td><td>{{ signal.accounts_targeted }}</td><td>{{ signal.latest_attempt }}</td><td><span class="pill amber">REVIEW</span></td></tr>{% else %}<tr><td colspan="5" class="empty">No repeated sign-in failure clusters detected in the last 15 minutes.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">No automatic blocking or account action is taken by this signal. The existing login rate limit remains a separate protective control. The current server address source must be validated behind Render's trusted proxy before treating this as a reliable end-user IP.</p>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><h3>Recent security activity</h3><span class="panel-note">Database audit log</span></div>
+          <div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Account</th><th>Event</th><th>Recorded details</th></tr></thead><tbody>
+          {% for log in security_alerts %}<tr><td>{{ log.timestamp }}</td><td>{{ log.username or 'System' }}</td><td><span class="pill">{{ log.action }}</span></td><td class="security">{{ log.details }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No security events have been recorded.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">These are recorded application events, not a live intrusion-detection feed. Security logs should be treated as sensitive operational data and access restricted.</p>
+        </article>
+      </section>
+      <footer class="footer-note">UTE Admin Command Centre · Administrative actions are restricted and logged. Account deletion, employer verification and payment execution remain unavailable until their required safeguards are implemented.</footer>
+    </main>
+  </div>
+</div>
 </body>
 </html>

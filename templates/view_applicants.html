@@ -38,29 +38,29 @@
                 </div>
                 
                 <h2 class="text-xl font-black mb-1">{{ app['full_name'] }}</h2>
-                <p class="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest">{{ app['gender'] }} | Age: {{ app['age'] }}</p>
+                <p class="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest">Candidate application</p>
 
                 <div class="text-left space-y-2 text-[11px] text-slate-400 bg-black/20 p-4 rounded-2xl mb-6">
                     <p><b>PHONE:</b> {{ app['phone'] }}</p>
                     <p><b>EMAIL:</b> {{ app['email'] }}</p>
                     <p><b>SKILLS:</b> {{ app['skills'] }}</p>
                     {% if app['documents_url'] %}
-                    <a href="{{ app['documents_url'] }}" target="_blank" class="text-blue-400 underline block mt-2">View CV / Documents</a>
+                    <a href="{{ app['documents_url'] }}" target="_blank" rel="noopener noreferrer" class="text-blue-400 underline block mt-2">View CV / Documents</a>
                     {% endif %}
                 </div>
 
-                {% if app['status'] == 'Pending' %}
-                <div class="flex gap-3 mt-4">
-                    <form action="/handle_applicant/{{ app['id'] }}/reject" method="POST" class="w-1/2">
-                        <button type="submit" class="w-full glow-reject bg-red-600 py-3 rounded-xl font-black text-xs uppercase hover:bg-red-500 transition">Reject</button>
-                    </form>
-                    <form action="/handle_applicant/{{ app['id'] }}/accept" method="POST" class="w-1/2">
-                        <button type="submit" class="w-full glow-accept bg-green-600 py-3 rounded-xl font-black text-xs uppercase hover:bg-green-500 transition">Accept & Chat</button>
-                    </form>
+                <div class="mt-4 text-left">
+                    <p class="text-[10px] text-slate-500 font-bold uppercase mb-2">Hiring pipeline · Current: {{ app['status'] }}</p>
+                    <div class="grid grid-cols-2 gap-2">
+                    {% for action, label in [('review','Mark reviewing'),('shortlist','Shortlist'),('interview','Interview'),('accept','Accept & chat'),('offer','Record offer'),('hire','Mark hired'),('reject','Reject')] %}
+                    {% if (action == 'reject' and app['status'] != 'Rejected') or (action != 'reject' and app['status'] not in ['Rejected','Hired']) %}
+                    <form action="/handle_applicant/{{ app['id'] }}/{{ action }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="w-full bg-slate-700 hover:bg-blue-600 py-2 px-2 rounded-lg font-bold text-[10px] uppercase transition">{{ label }}</button></form>
+                    {% endif %}
+                    {% endfor %}
+                    </div>
+                    {% if app['status'] in ['Accepted', 'Offered', 'Hired'] %}<a href="/chat/app-{{ app['id'] }}" class="block w-full bg-blue-600 py-3 rounded-xl font-black text-xs uppercase hover:bg-blue-500 transition mt-3 text-center">Open private chat</a>{% endif %}
                 </div>
-                {% elif app['status'] == 'Accepted' %}
-                <a href="/chat/{{ session['username'] }}_{{ app['applicant_username'] }}" class="block w-full bg-blue-600 py-3 rounded-xl font-black text-xs uppercase hover:bg-blue-500 transition mt-4">Open Chat Chamber</a>
-                {% endif %}
             </div>
             {% else %}
             <div class="col-span-3 text-center text-slate-500 py-20 bg-white/5 rounded-3xl">No applicants for this role yet.</div>

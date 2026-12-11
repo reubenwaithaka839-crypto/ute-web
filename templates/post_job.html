@@ -2,11 +2,17 @@
 {% block content %}
 <div class="card" style="max-width: 600px; margin: 0 auto;">
     <h2>UPLOAD NEW MISSION</h2>
-    <form method="POST">
+    <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group"><label>TITLE</label><input type="text" name="title" required></div>
         <div class="form-group"><label>DESCRIPTION</label><textarea name="description" rows="4"></textarea></div>
         <div class="form-group"><label>SALARY OFFER</label><input type="number" name="salary" required></div>
         <div class="form-group"><label>LOCATION</label><input type="text" name="location"></div>
+        <div class="form-group"><label>EMPLOYMENT TYPE</label><select name="employment_type" required>
+            <option>Full-time</option><option>Part-time</option><option>Contract</option><option>Temporary</option><option>Internship</option><option>Apprenticeship</option><option>Casual</option>
+        </select></div>
+        <div class="form-group"><label>WORK ARRANGEMENT</label><select name="work_mode" required>
+            <option>On-site</option><option>Hybrid</option><option>Remote</option>
+        </select></div>
         <div class="form-group"><label>REQUIRED SKILLS</label><input type="text" name="skills_required"></div>
         <button type="submit" class="btn">BROADCAST</button>
     </form>
