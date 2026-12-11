@@ -146,10 +146,12 @@
           <div class="panel-head"><h3>Recommended monitoring controls</h3><span class="panel-note">Implementation status</span></div>
           <div class="table-wrap"><table><thead><tr><th>Control</th><th>Purpose</th><th>Current position</th></tr></thead><tbody>
             <tr><td><strong>Automated application tests</strong></td><td>Catch broken routes and workflows</td><td><span class="pill blue">CI TESTS</span></td></tr>
-            <tr><td><strong>Dependency vulnerability audit</strong></td><td>Identify packages with known vulnerabilities</td><td><span class="pill amber">BEING ADDED</span></td></tr>
-            <tr><td><strong>Python static security scan</strong></td><td>Flag risky code patterns for review</td><td><span class="pill amber">BEING ADDED</span></td></tr>
+            <tr><td><strong>Dependency vulnerability audit</strong></td><td>Identify packages with known vulnerabilities</td><td><span class="pill blue">ACTIVE CI AUDIT</span></td></tr>
+            <tr><td><strong>Python static security scan</strong></td><td>Flag risky code patterns for review</td><td><span class="pill blue">ACTIVE BANDIT SCAN</span></td></tr>
             <tr><td><strong>Exact duplicate job-content signal</strong></td><td>Flag identical active listings across employer accounts</td><td><span class="pill blue">LIMITED RULE-BASED REVIEW</span></td></tr>
             <tr><td><strong>Employer posting-burst signal</strong></td><td>Flag four or more active listings in one hour</td><td><span class="pill blue">LIMITED RULE-BASED REVIEW</span></td></tr>
+            <tr><td><strong>Profile-change audit</strong></td><td>Record changed profile field names without profile contents</td><td><span class="pill blue">ACTIVE AUDIT LOG</span></td></tr>
+            <tr><td><strong>Job-posting audit</strong></td><td>Record successful job creation without job description text</td><td><span class="pill blue">ACTIVE AUDIT LOG</span></td></tr>
             <tr><td><strong>Broader fraud anomaly detection</strong></td><td>Prioritize unusual account and employer activity</td><td><span class="pill amber">NOT ACTIVE</span></td></tr>
             <tr><td><strong>AI-assisted incident summaries</strong></td><td>Explain verified findings and suggest fixes</td><td><span class="pill amber">NOT ACTIVE</span></td></tr>
           </tbody></table></div>
