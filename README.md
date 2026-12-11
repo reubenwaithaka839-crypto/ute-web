@@ -8,6 +8,17 @@ This branch is a recovery and testing build. It restores the Flask application a
 
 **Do not treat this build as production-ready yet.** Payments are disabled. The legacy salary-split model is not implemented. The platform still needs a full security, privacy, accessibility, legal, and deployment review.
 
+## Candidate features now available on the recovery branch
+
+- Save active vacancies to a personal shortlist and remove them later.
+- View a private list of your own applications and their current employer-reported status.
+- Open the existing private employer chat when an application has been accepted.
+- Browse active vacancies and save them directly from the job list or dashboard.
+
+These are early platform capabilities, not a claim that UTE is production-ready. Email/SMS alerts, secure CV uploads, interview scheduling, employer verification, and payments are not yet active.
+
+See [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) for the phased feature plan and release gates.
+
 ## Run locally
 
 Use Python 3.11 or newer.
