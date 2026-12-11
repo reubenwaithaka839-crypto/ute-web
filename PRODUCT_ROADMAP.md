@@ -22,7 +22,9 @@ This is a product plan, not a claim that every item is implemented. Feature stat
 - CSRF protection, password hashing, login throttling, security headers, and SQLite/PostgreSQL support.
 - Candidate saved-job shortlist.
 - Candidate application-status page.
-- Job discovery filters for keyword/title, location, required skill, description keyword (including work arrangement terms), and salary range.
+- Job discovery filters for keyword/title, location, required skill, structured employment type, structured work arrangement, and salary range.
+- Versioned terms acceptance recorded at account creation; the account terms remain interim and require Kenyan legal review.
+- Forwarded client IP headers are used only when the immediate peer matches explicitly configured trusted-proxy CIDRs.
 - Employer recruitment centre with vacancy-level applicant counts and pipeline stages.
 - Employer controls to pause, close and reopen their own vacancies, with permission checks and audit events.
 - Employer-controlled applicant status progression with audit events and closed-stage protection.
@@ -30,7 +32,7 @@ This is a product plan, not a claim that every item is implemented. Feature stat
 ## Phase 1 — Core job marketplace
 
 ### Job seekers
-- Search by title, skills, employer, county/town, work arrangement, contract type, salary range, experience, and posting date.
+- Expand search by employer, experience, and posting date; structured contract type and work arrangement filters are now available.
 - Save jobs and manage a personal shortlist.
 - Track every application and receive clear status explanations.
 - Build a structured CV/profile with education, experience, skills, certifications, portfolio links, references, and work preferences.
