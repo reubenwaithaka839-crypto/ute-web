@@ -25,6 +25,7 @@ from flask import (
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
+TERMS_VERSION = "2026-12-11-v1"
 secret_key = os.environ.get("FLASK_SECRET_KEY")
 is_production = bool(os.environ.get("RENDER_EXTERNAL_URL"))
 if not secret_key and is_production:
@@ -308,6 +309,13 @@ def init_db():
             timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(job_id, applicant_username)
         );
+        CREATE TABLE IF NOT EXISTS policy_acceptances (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+            policy_version TEXT NOT NULL,
+            accepted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(username, policy_version)
+        );
         CREATE TABLE IF NOT EXISTS saved_jobs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
@@ -504,7 +512,10 @@ def portal():
 @app.route("/terms", methods=["GET", "POST"])
 def terms():
     if request.method == "POST":
-        session["terms_accepted"] = True
+        if request.form.get("accept_terms") != "yes":
+            flash("Please confirm that you agree to the account terms.")
+            return redirect(url_for("terms"))
+        session["terms_accepted_version"] = TERMS_VERSION
         selected_role = session.pop("registration_role", "employee")
         return redirect(url_for("register", role=selected_role))
     requested_role = request.args.get("role", "")
@@ -514,7 +525,7 @@ def terms():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-    if not session.get("terms_accepted"):
+    if session.get("terms_accepted_version") != TERMS_VERSION:
         return redirect(url_for("terms"))
     if request.method == "POST":
         if rate_limit_exceeded("register", 3, 60):
@@ -547,7 +558,11 @@ def register():
             if inserted.rowcount == 0:
                 flash("That username or email is already registered.")
                 return redirect(url_for("register"))
-        session.pop("terms_accepted", None)
+            db.execute(
+                "INSERT INTO policy_acceptances(username,policy_version) VALUES(?,?)",
+                (username, TERMS_VERSION),
+            )
+        session.pop("terms_accepted_version", None)
         flash("Account created. You can now log in.")
         return redirect(url_for("login"))
     return render_template("register.html")
