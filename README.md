@@ -15,7 +15,7 @@ This branch is a recovery and testing build. It restores the Flask application a
 - Open the existing private employer chat when an application has been accepted.
 - Browse active vacancies and save them directly from the job list or dashboard.
 
-The recovery branch also includes advanced vacancy filters and an employer recruitment centre with applicant pipeline stages and status audit events.
+The recovery branch also includes advanced vacancy filters and an employer recruitment centre with applicant pipeline stages and status audit events. Employers can also pause, close and reopen their own vacancies.
 
 These are early platform capabilities, not a claim that UTE is production-ready. Email/SMS alerts, secure CV uploads, interview scheduling, employer verification, and payments are not yet active.
 
