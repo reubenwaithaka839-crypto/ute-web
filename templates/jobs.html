@@ -23,7 +23,8 @@
     <label>Role or keyword<input name="q" value="{{ filters.q if filters else '' }}" maxlength="120" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
     <label>County / location<input name="location" value="{{ filters.location if filters else '' }}" maxlength="120" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
     <label>Required skill<input name="skill" value="{{ filters.skill if filters else '' }}" maxlength="120" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
-    <label>Work arrangement / type<input name="employment_type" value="{{ filters.employment_type if filters else '' }}" maxlength="40" placeholder="e.g. remote, internship" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <label>Employment type<select name="employment_type" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="">Any type</option>{% for option in employment_types %}<option value="{{ option }}" {% if filters.employment_type == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+    <label>Work arrangement<select name="work_mode" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="">Any arrangement</option>{% for option in work_modes %}<option value="{{ option }}" {% if filters.work_mode == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
     <label>Minimum salary (KES)<input type="number" min="0" step="1" name="min_salary" value="{{ filters.min_salary if filters else '' }}" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
     <label>Maximum salary (KES)<input type="number" min="0" step="1" name="max_salary" value="{{ filters.max_salary if filters else '' }}" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
     <div><button class="btn primary" type="submit">Search jobs</button> <a class="btn outline" href="{{ url_for('jobs') }}">Clear</a></div>
@@ -31,7 +32,7 @@
   <p class="muted">{{ jobs|length }} matching vacancy/vacancies</p>
   {% for job in jobs %}
   <article class="job">
-    <div><h2>{{ job['title'] }}</h2><p class="muted">{{ job['location'] or 'Location not specified' }} · Posted by {{ job['poster'] }}</p><p>{{ job['description'][:320] }}{% if job['description']|length > 320 %}…{% endif %}</p><p><strong>Skills:</strong> {{ job['skills_required'] or 'Not specified' }}</p><strong>KES {{ "{:,.0f}".format(job['salary'] or 0) }}</strong></div>
+    <div><h2>{{ job['title'] }}</h2><p class="muted">{{ job['location'] or 'Location not specified' }} · {{ job['employment_type'] }} · {{ job['work_mode'] }} · Posted by {{ job['poster'] }}</p><p>{{ job['description'][:320] }}{% if job['description']|length > 320 %}…{% endif %}</p><p><strong>Skills:</strong> {{ job['skills_required'] or 'Not specified' }}</p><strong>KES {{ "{:,.0f}".format(job['salary'] or 0) }}</strong></div>
     <div class="actions">{% if session.get('role') == 'employee' %}<form method="post" action="{{ url_for('save_job', job_id=job['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn outline" type="submit">Save job</button></form><a class="btn primary" href="{{ url_for('apply_job', job_id=job['id']) }}">Apply</a>{% endif %}{% if session.get('role') == 'employer' and job['poster'] == session.get('username') %}<a class="btn outline" href="{{ url_for('view_applicants', job_id=job['id']) }}">Review applicants</a>{% endif %}</div>
   </article>
   {% else %}
