@@ -26,6 +26,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 TERMS_VERSION = "2026-12-11-v1"
+EMPLOYMENT_TYPES = ("Full-time", "Part-time", "Contract", "Temporary", "Internship", "Apprenticeship", "Casual")
+WORK_MODES = ("On-site", "Hybrid", "Remote")
 secret_key = os.environ.get("FLASK_SECRET_KEY")
 is_production = bool(os.environ.get("RENDER_EXTERNAL_URL"))
 if not secret_key and is_production:
@@ -289,6 +291,8 @@ def init_db():
             status TEXT NOT NULL DEFAULT 'active',
             location TEXT DEFAULT '',
             skills_required TEXT DEFAULT '',
+            employment_type TEXT NOT NULL DEFAULT 'Full-time',
+            work_mode TEXT NOT NULL DEFAULT 'On-site',
             deadline TEXT DEFAULT '',
             job_contacts TEXT DEFAULT '',
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
@@ -382,6 +386,23 @@ def init_db():
             schema = schema.replace("TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP", "TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP")
             schema = schema.replace("TEXT DEFAULT CURRENT_TIMESTAMP", "TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP")
         db.executescript(schema)
+        # Backward-compatible migrations for existing databases.
+        if DATABASE_URL:
+            job_columns = {
+                row["column_name"] for row in db.execute(
+                    "SELECT column_name FROM information_schema.columns WHERE table_name='jobs'"
+                ).fetchall()
+            }
+            if "employment_type" not in job_columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN employment_type TEXT NOT NULL DEFAULT 'Full-time'")
+            if "work_mode" not in job_columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN work_mode TEXT NOT NULL DEFAULT 'On-site'")
+        else:
+            job_columns = {row["name"] for row in db.execute("PRAGMA table_info(jobs)").fetchall()}
+            if "employment_type" not in job_columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN employment_type TEXT NOT NULL DEFAULT 'Full-time'")
+            if "work_mode" not in job_columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN work_mode TEXT NOT NULL DEFAULT 'On-site'")
         # Backward-compatible owner-column migration for existing databases.
         if DATABASE_URL:
             owner_column = db.execute(
@@ -625,7 +646,8 @@ def jobs():
     title = request.args.get("q", "").strip()[:120]
     location = request.args.get("location", "").strip()[:120]
     skill = request.args.get("skill", "").strip()[:120]
-    employment_type = request.args.get("employment_type", "").strip()[:40]
+    employment_type = request.args.get("employment_type", "").strip()
+    work_mode = request.args.get("work_mode", "").strip()
     min_salary_raw = request.args.get("min_salary", "").strip()
     max_salary_raw = request.args.get("max_salary", "").strip()
     filters = ["status='active'"]
@@ -640,8 +662,17 @@ def jobs():
         filters.append("skills_required LIKE ?")
         params.append(f"%{skill}%")
     if employment_type:
-        filters.append("description LIKE ?")
-        params.append(f"%{employment_type}%")
+        if employment_type not in EMPLOYMENT_TYPES:
+            flash("Choose a valid employment type.")
+            return redirect(url_for("jobs"))
+        filters.append("employment_type=?")
+        params.append(employment_type)
+    if work_mode:
+        if work_mode not in WORK_MODES:
+            flash("Choose a valid work arrangement.")
+            return redirect(url_for("jobs"))
+        filters.append("work_mode=?")
+        params.append(work_mode)
     try:
         if min_salary_raw:
             minimum = float(min_salary_raw)
@@ -666,8 +697,9 @@ def jobs():
     return render_template(
         "jobs.html", jobs=listings,
         filters={"q": title, "location": location, "skill": skill,
-                 "employment_type": employment_type,
+                 "employment_type": employment_type, "work_mode": work_mode,
                  "min_salary": min_salary_raw, "max_salary": max_salary_raw},
+        employment_types=EMPLOYMENT_TYPES, work_modes=WORK_MODES,
     )
 
 @app.route("/employer/jobs/<int:job_id>/<action>", methods=["POST"])
@@ -830,6 +862,11 @@ def post_job():
         description = request.form.get("description", "").strip()
         location = request.form.get("location", "").strip()
         skills_required = request.form.get("skills_required", "").strip()
+        employment_type = request.form.get("employment_type", "Full-time")
+        work_mode = request.form.get("work_mode", "On-site")
+        if employment_type not in EMPLOYMENT_TYPES or work_mode not in WORK_MODES:
+            flash("Choose a valid employment type and work arrangement.")
+            return redirect(url_for("post_job"))
         if not title or len(title) > 120 or len(description) > 10000 or len(location) > 160 or len(skills_required) > 2000:
             flash("Please check the job title and ensure all job details are within the allowed length.")
             return redirect(url_for("post_job"))
@@ -846,10 +883,10 @@ def post_job():
         with database() as db:
             db.execute(
                 """INSERT INTO jobs
-                (title,description,salary,poster,location,skills_required,deadline,job_contacts)
-                VALUES (?,?,?,?,?,?,?,?)""",
+                (title,description,salary,poster,location,skills_required,employment_type,work_mode,deadline,job_contacts)
+                VALUES (?,?,?,?,?,?,?,?,?,?)""",
                 (title, description, salary, session["username"],
-                 location, skills_required,
+                 location, skills_required, employment_type, work_mode,
                  request.form.get("deadline", ""), request.form.get("job_contacts", "")),
             )
             db.execute(
