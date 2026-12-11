@@ -267,6 +267,15 @@ def init_db():
             timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(job_id, applicant_username)
         );
+        CREATE TABLE IF NOT EXISTS saved_jobs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+            job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(username, job_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_saved_jobs_username
+            ON saved_jobs(username, created_at);
         CREATE TABLE IF NOT EXISTS messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             room_id TEXT NOT NULL,
@@ -562,6 +571,69 @@ def jobs():
             "SELECT * FROM jobs WHERE status='active' ORDER BY created_at DESC"
         ).fetchall()
     return render_template("jobs.html", jobs=listings)
+
+@app.route("/save_job/<int:job_id>", methods=["POST"])
+@login_required
+def save_job(job_id):
+    if session.get("role") != "employee":
+        abort(403)
+    with database() as db:
+        job = db.execute(
+            "SELECT id FROM jobs WHERE id=? AND status='active'", (job_id,)
+        ).fetchone()
+        if not job:
+            abort(404)
+        db.execute(
+            "INSERT INTO saved_jobs(username,job_id) VALUES(?,?) ON CONFLICT(username,job_id) DO NOTHING",
+            (session["username"], job_id),
+        )
+    flash("Job saved to your shortlist.")
+    return redirect(request.referrer if request.referrer and urlsplit(request.referrer).netloc == urlsplit(request.host_url).netloc else url_for("saved_jobs"))
+
+@app.route("/unsave_job/<int:job_id>", methods=["POST"])
+@login_required
+def unsave_job(job_id):
+    if session.get("role") != "employee":
+        abort(403)
+    with database() as db:
+        db.execute(
+            "DELETE FROM saved_jobs WHERE username=? AND job_id=?",
+            (session["username"], job_id),
+        )
+    flash("Job removed from your saved list.")
+    return redirect(url_for("saved_jobs"))
+
+@app.route("/saved_jobs")
+@login_required
+def saved_jobs():
+    if session.get("role") != "employee":
+        abort(403)
+    with database() as db:
+        listings = db.execute(
+            """SELECT j.*, s.created_at AS saved_at FROM saved_jobs s
+            JOIN jobs j ON j.id=s.job_id
+            WHERE s.username=? AND j.status='active'
+            ORDER BY s.created_at DESC""",
+            (session["username"],),
+        ).fetchall()
+    return render_template("saved_jobs.html", jobs=listings)
+
+@app.route("/my_applications")
+@login_required
+def my_applications():
+    if session.get("role") != "employee":
+        abort(403)
+    with database() as db:
+        applications = db.execute(
+            """SELECT a.id, a.status, a.timestamp, a.full_name,
+            j.id AS job_id, j.title AS job_title, j.poster AS employer,
+            j.location AS job_location
+            FROM applications a JOIN jobs j ON j.id=a.job_id
+            WHERE a.applicant_username=?
+            ORDER BY a.timestamp DESC""",
+            (session["username"],),
+        ).fetchall()
+    return render_template("my_applications.html", applications=applications)
 
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
