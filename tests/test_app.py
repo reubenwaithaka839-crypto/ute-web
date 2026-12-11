@@ -615,3 +615,41 @@ def test_hired_applicant_keeps_private_chat_and_closed_stage_is_locked(client):
         status = db.execute("SELECT status FROM applications WHERE id=?",
                             (application_id,)).fetchone()["status"]
     assert status == "Hired"
+
+
+def test_employer_can_pause_close_and_reopen_own_vacancy(client):
+    add_user("vacancy-owner", "employer")
+    with ute_app.database() as db:
+        db.execute("INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+                   ("Manageable vacancy", "vacancy-owner", "active"))
+        job_id = db.execute("SELECT id FROM jobs WHERE title=?",
+                            ("Manageable vacancy",)).fetchone()["id"]
+    login(client, "vacancy-owner")
+    assert post_form(client, f"/employer/jobs/{job_id}/pause").status_code == 302
+    with ute_app.database() as db:
+        status = db.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()["status"]
+    assert status == "paused"
+    post_form(client, f"/employer/jobs/{job_id}/close")
+    with ute_app.database() as db:
+        status = db.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()["status"]
+    assert status == "closed"
+    post_form(client, f"/employer/jobs/{job_id}/reopen")
+    with ute_app.database() as db:
+        status = db.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()["status"]
+    assert status == "active"
+
+
+def test_employer_cannot_change_another_employers_vacancy(client):
+    add_user("vacancy-owner-one", "employer")
+    add_user("vacancy-owner-two", "employer")
+    with ute_app.database() as db:
+        db.execute("INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+                   ("Protected vacancy", "vacancy-owner-one", "active"))
+        job_id = db.execute("SELECT id FROM jobs WHERE title=?",
+                            ("Protected vacancy",)).fetchone()["id"]
+    login(client, "vacancy-owner-two")
+    response = post_form(client, f"/employer/jobs/{job_id}/close")
+    assert response.status_code == 403
+    with ute_app.database() as db:
+        status = db.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()["status"]
+    assert status == "active"
