@@ -862,7 +862,7 @@ def handle_applicant(application_id, action):
     new_status = status_by_action[action]
     with database() as db:
         application = db.execute(
-            """SELECT a.id, a.job_id, j.poster
+            """SELECT a.id, a.job_id, a.status, j.poster
             FROM applications a JOIN jobs j ON j.id=a.job_id
             WHERE a.id=?""",
             (application_id,),
@@ -871,9 +871,17 @@ def handle_applicant(application_id, action):
             abort(404)
         if application["poster"] != session.get("username") and not session.get("is_admin"):
             abort(403)
+        if application["status"] in ("Rejected", "Hired"):
+            flash("This application is in a closed stage and cannot be changed.")
+            return redirect(url_for("view_applicants", job_id=application["job_id"]))
         db.execute(
             "UPDATE applications SET status=? WHERE id=?",
             (new_status, application_id),
+        )
+        db.execute(
+            "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
+            (session["username"], "APPLICATION_STATUS_UPDATED",
+             f"Application {application_id}: {new_status}"),
         )
     flash("Applicant status updated.")
     return redirect(url_for("view_applicants", job_id=application["job_id"]))
@@ -897,7 +905,7 @@ def chat(room_id):
             WHERE a.id=?""",
             (application_id,),
         ).fetchone()
-        if not application or application["status"] != "Accepted":
+        if not application or application["status"] not in ("Accepted", "Offered", "Hired"):
             abort(404)
         if session["username"] not in (
             application["poster"], application["applicant_username"]
