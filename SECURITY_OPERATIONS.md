@@ -2,7 +2,7 @@
 
 ## Current monitoring foundation
 
-UTE uses GitHub Actions for automated application tests. The separate `UTE security audit` workflow adds scheduled and change-triggered checks using:
+UTE exposes a minimal `GET /healthz` readiness endpoint. It runs a database query and returns only `{"status":"ok"}` with HTTP 200 or `{"status":"unavailable"}` with HTTP 503; it does not expose connection details. Configure an external uptime monitor or the Render health-check path to use `/healthz` after the recovery service has been smoke-tested. UTE also uses GitHub Actions for automated application tests. The separate `UTE security audit` workflow adds scheduled and change-triggered checks using:
 
 - **Bandit** to identify potentially risky Python code patterns in the application source.
 - **pip-audit** to check the complete development dependency set (which includes runtime requirements) against known vulnerability advisories.
