@@ -15,7 +15,7 @@ This branch is a recovery and testing build. It restores the Flask application a
 - Open the existing private employer chat when an application has been accepted.
 - Browse active vacancies and save them directly from the job list or dashboard.
 
-The recovery branch also includes advanced vacancy filters and an employer recruitment centre with applicant pipeline stages and status audit events. Employers can also pause, close and reopen their own vacancies.
+The recovery branch also includes advanced vacancy filters and an employer recruitment centre with applicant pipeline stages and status audit events. Employers can also pause, close and reopen their own vacancies. Vacancy type (full-time, part-time, contract, temporary, internship, apprenticeship, casual) and work arrangement (on-site, hybrid, remote) are stored as structured fields and can be filtered separately. New registrations require explicit acceptance of a versioned terms page, with the accepted version recorded against the account.
 
 These are early platform capabilities, not a claim that UTE is production-ready. Email/SMS alerts, secure CV uploads, interview scheduling, employer verification, and payments are not yet active.
 
@@ -48,6 +48,7 @@ Set environment variables before starting:
 - `UTE_ADMIN_PASSWORD`: initial administrator password (16–256 characters, unique, and never reused).
 - `UTE_ADMIN_EMAIL`: optional administrator email.
 - `DB_PATH`: optional SQLite database file path.
+- `UTE_TRUSTED_PROXY_CIDRS`: optional comma-separated CIDR ranges for reverse proxies you control. Only configure this after confirming the actual proxy addresses; forwarded client IP headers are ignored unless the immediate peer is in these ranges.
 
 Then run:
 
