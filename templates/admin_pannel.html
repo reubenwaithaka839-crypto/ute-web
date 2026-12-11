@@ -135,12 +135,21 @@
           <p class="footnote">This rule is a narrow exact-match signal, not an AI verdict or proof of fraud. No employer is automatically blocked, penalized or hidden.</p>
         </article>
         <article class="panel" style="margin-top:13px">
+          <div class="panel-head"><h3>Employer posting bursts</h3><span class="pill amber">{{ posting_burst_signals|length }} patterns for review</span></div>
+          <p class="footnote" style="margin:0 0 10px">Four or more active job listings created by one employer account within the last hour. Legitimate bulk recruitment can trigger this signal; it is a review lead, not a fraud finding.</p>
+          <div class="table-wrap"><table><thead><tr><th>Employer account</th><th>Active postings in one hour</th><th>Latest posting</th><th>Review status</th></tr></thead><tbody>
+            {% for signal in posting_burst_signals %}<tr><td><strong>{{ signal.employer }}</strong></td><td>{{ signal.posting_count }}</td><td>{{ signal.latest_posted }}</td><td><span class="pill amber">HUMAN REVIEW</span></td></tr>{% else %}<tr><td colspan="4" class="empty">No employer posting bursts detected in the last hour.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">No jobs are hidden and no employer account is restricted automatically.</p>
+        </article>
+        <article class="panel" style="margin-top:13px">
           <div class="panel-head"><h3>Recommended monitoring controls</h3><span class="panel-note">Implementation status</span></div>
           <div class="table-wrap"><table><thead><tr><th>Control</th><th>Purpose</th><th>Current position</th></tr></thead><tbody>
             <tr><td><strong>Automated application tests</strong></td><td>Catch broken routes and workflows</td><td><span class="pill blue">CI TESTS</span></td></tr>
             <tr><td><strong>Dependency vulnerability audit</strong></td><td>Identify packages with known vulnerabilities</td><td><span class="pill amber">BEING ADDED</span></td></tr>
             <tr><td><strong>Python static security scan</strong></td><td>Flag risky code patterns for review</td><td><span class="pill amber">BEING ADDED</span></td></tr>
             <tr><td><strong>Exact duplicate job-content signal</strong></td><td>Flag identical active listings across employer accounts</td><td><span class="pill blue">LIMITED RULE-BASED REVIEW</span></td></tr>
+            <tr><td><strong>Employer posting-burst signal</strong></td><td>Flag four or more active listings in one hour</td><td><span class="pill blue">LIMITED RULE-BASED REVIEW</span></td></tr>
             <tr><td><strong>Broader fraud anomaly detection</strong></td><td>Prioritize unusual account and employer activity</td><td><span class="pill amber">NOT ACTIVE</span></td></tr>
             <tr><td><strong>AI-assisted incident summaries</strong></td><td>Explain verified findings and suggest fixes</td><td><span class="pill amber">NOT ACTIVE</span></td></tr>
           </tbody></table></div>
