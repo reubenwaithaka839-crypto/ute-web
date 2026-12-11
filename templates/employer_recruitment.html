@@ -17,7 +17,9 @@ h1{color:var(--navy);margin:0 0 8px}.muted{color:var(--muted)}.vacancy{backgroun
 <main class="wrap"><h1>Your recruitment centre</h1><p class="muted">Manage your vacancies and follow candidates through your hiring pipeline. Status counts reflect the latest status recorded for each application.</p>
 {% for job in jobs %}
 <section class="vacancy">
-<div class="top"><div><h2>{{ job['title'] }}</h2><p class="muted">Posted {{ job['created_at'] }}{% if job['deadline'] %} · Deadline {{ job['deadline'] }}{% endif %} · {{ job['status'] }}</p></div><a class="btn" href="{{ url_for('view_applicants', job_id=job['id']) }}">Review candidates</a></div>
+<div class="top"><div><h2>{{ job['title'] }}</h2><p class="muted">Posted {{ job['created_at'] }}{% if job['deadline'] %} · Deadline {{ job['deadline'] }}{% endif %} · <strong>{{ job['status']|upper }}</strong></p></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn" href="{{ url_for('view_applicants', job_id=job['id']) }}">Review candidates</a>
+{% if job['status'] == 'active' %}<form method="post" action="{{ url_for('manage_employer_job', job_id=job['id'], action='pause') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit" style="background:#b45309">Pause listing</button></form><form method="post" action="{{ url_for('manage_employer_job', job_id=job['id'], action='close') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit" style="background:#9f1239">Close listing</button></form>
+{% else %}<form method="post" action="{{ url_for('manage_employer_job', job_id=job['id'], action='reopen') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Reopen listing</button></form>{% endif %}</div></div>
 <div class="stats">
 <div class="stat"><strong>{{ job['total_applicants'] or 0 }}</strong><span>Total applicants</span></div>
 <div class="stat"><strong>{{ job['pending_count'] or 0 }}</strong><span>New</span></div>
