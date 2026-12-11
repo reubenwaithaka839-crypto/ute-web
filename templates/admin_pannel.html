@@ -114,6 +114,14 @@
 
       <section class="section" id="intelligence">
         <div class="section-title"><div><h2>UTE intelligence & quality</h2><p>Monitoring roadmap and evidence-based operational review</p></div><span class="pill amber">FOUNDATION PHASE</span></div>
+        <article class="panel" style="margin-bottom:13px">
+          <div class="panel-head"><h3>Admin-only system alert inbox</h3><span class="pill amber">{{ system_alerts|length }} recent alerts</span></div>
+          <p class="footnote" style="margin:0 0 10px">Visible only inside the administrator command centre. Alerts contain minimized evidence and require human review; they do not trigger account penalties or automatic repairs.</p>
+          <div class="table-wrap"><table><thead><tr><th>Time</th><th>Severity</th><th>Category</th><th>Finding</th><th>Evidence / next step</th><th>Status</th></tr></thead><tbody>
+          {% for alert in system_alerts %}<tr><td>{{ alert.created_at }}</td><td><span class="pill {% if alert.severity == 'HIGH' or alert.severity == 'CRITICAL' %}red{% else %}amber{% endif %}">{{ alert.severity }}</span></td><td>{{ alert.category }}</td><td><strong>{{ alert.title }}</strong><br>{{ alert.summary }}</td><td class="security">{{ alert.evidence or 'Review protected operational logs.' }}</td><td><span class="pill amber">{{ alert.status }}</span></td></tr>{% else %}<tr><td colspan="6" class="empty">No system alerts have been recorded.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">The inbox currently receives repeated sign-in threshold alerts and unhandled server-error reports. It is an automated rule-based foundation, not a connected AI model or complete intrusion-detection system.</p>
+        </article>
         <div class="columns">
           <article class="panel">
             <div class="panel-head"><h3>Quality inspection</h3><span class="pill blue">AUTOMATED CI</span></div>
