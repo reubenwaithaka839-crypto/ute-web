@@ -96,7 +96,7 @@ def test_home_and_terms_pages_render(client):
 
 def test_registration_hashes_password_and_login_works(client):
     with client.session_transaction() as session:
-        session["terms_accepted"] = True
+        session["terms_accepted_version"] = ute_app.TERMS_VERSION
     response = post_form(client, "/register", {
         "username": "new-seeker",
         "email": "seeker@example.test",
@@ -375,7 +375,7 @@ def test_login_rate_limit_blocks_repeated_failures(client):
 
 def test_state_changing_requests_require_csrf(client):
     with client.session_transaction() as session:
-        session["terms_accepted"] = True
+        session["terms_accepted_version"] = ute_app.TERMS_VERSION
     response = client.post("/register", data={
         "username": "no-token",
         "email": "no-token@example.test",
@@ -698,4 +698,30 @@ def test_malformed_forwarded_ip_header_falls_back_to_proxy_peer(client, monkeypa
         }
     ):
         assert ute_app.request_ip() == "10.0.0.8"
+
+def test_terms_acceptance_requires_explicit_checkbox(client):
+    response = post_form(client, "/terms", {})
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        assert "terms_accepted_version" not in session
+
+
+def test_registration_records_terms_version_for_new_account(client):
+    with client.session_transaction() as session:
+        session["terms_accepted_version"] = ute_app.TERMS_VERSION
+    response = post_form(client, "/register", {
+        "username": "policy-audited-user",
+        "email": "policy@example.test",
+        "contacts": "0700000000",
+        "password": "a-long-test-password",
+        "role": "employee",
+    })
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        acceptance = db.execute(
+            "SELECT policy_version FROM policy_acceptances WHERE username=?",
+            ("policy-audited-user",),
+        ).fetchone()
+    assert acceptance is not None
+    assert acceptance["policy_version"] == ute_app.TERMS_VERSION
 
