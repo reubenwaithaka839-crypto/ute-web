@@ -19,7 +19,7 @@
 <main class="wrap">
   <h1>My applications</h1><p class="muted">Follow the progress of every opportunity you've applied for.</p>
   {% for item in applications %}
-  <article class="application"><div class="top"><div><h2>{{ item['job_title'] }}</h2><p class="muted">{{ item['employer'] }} · {{ item['job_location'] or 'Location not specified' }}</p></div><span class="status {{ item['status']|lower }}">{{ item['status'] }}</span></div><p class="muted">Applied {{ item['timestamp'] }}</p>{% if item['status'] == 'Accepted' %}<a class="btn" href="{{ url_for('chat', room_id='app-' ~ item['id']) }}">Open employer chat</a>{% endif %}</article>
+  <article class="application"><div class="top"><div><h2>{{ item['job_title'] }}</h2><p class="muted">{{ item['employer'] }} · {{ item['job_location'] or 'Location not specified' }}</p></div><span class="status {{ item['status']|lower }}">{{ item['status'] }}</span></div><p class="muted">Applied {{ item['timestamp'] }}</p>{% if item['status'] in ['Accepted', 'Offered', 'Hired'] %}<a class="btn" href="{{ url_for('chat', room_id='app-' ~ item['id']) }}">Open employer chat</a>{% endif %}</article>
   {% else %}
   <div class="empty"><h2>No applications yet</h2><p class="muted">Your applications will appear here after you apply for a role.</p><a class="btn" href="{{ url_for('jobs') }}">Find opportunities</a></div>
   {% endfor %}
