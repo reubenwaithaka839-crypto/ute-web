@@ -749,6 +749,7 @@ def admin_panel():
         recent_transactions=recent_transactions, pending_businesses=pending_businesses,
         all_admins=all_admins, security_alerts=security_alerts,
         login_risk_signals=login_risk_signals,
+        duplicate_job_signals=duplicate_job_signals,
     )
 
 @app.route("/admin/grant_admin_access", methods=["POST"])
