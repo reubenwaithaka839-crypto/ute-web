@@ -197,6 +197,46 @@ def test_admin_sees_repeated_failed_login_signal(client):
     assert b"5" in response.data
 
 
+def test_admin_sees_exact_job_content_reused_across_employers(client):
+    add_user("employer-a", "employer")
+    add_user("employer-b", "employer")
+    repeated_description = (
+        "This is a detailed vacancy description shared across accounts. "
+        "Applicants should demonstrate the required experience, communicate clearly, "
+        "and provide a complete application with relevant qualifications and skills."
+    )
+    same_employer_description = (
+        "A separate vacancy description that is repeated by only one employer account. "
+        "It is intentionally included to verify that same-employer reposts are not shown "
+        "by the cross-employer review rule."
+    )
+    with ute_app.database() as db:
+        db.execute(
+            """INSERT INTO jobs(title,description,poster,status,location)
+            VALUES(?,?,?,?,?)""",
+            ("Customer Support Associate", repeated_description, "employer-a", "active", "Nairobi"),
+        )
+        db.execute(
+            """INSERT INTO jobs(title,description,poster,status,location)
+            VALUES(?,?,?,?,?)""",
+            ("Customer Support Associate", repeated_description, "employer-b", "active", "Nairobi"),
+        )
+        for _ in range(2):
+            db.execute(
+                """INSERT INTO jobs(title,description,poster,status,location)
+                VALUES(?,?,?,?,?)""",
+                ("Same-company repost", same_employer_description, "employer-a", "active", "Mombasa"),
+            )
+
+    login(client, "test-admin", "test-admin-password-long")
+    response = client.get("/admin_chamber")
+    assert response.status_code == 200
+    assert b"Repeated job content across employers" in response.data
+    assert b"Customer Support Associate" in response.data
+    assert b"Same-company repost" not in response.data
+    assert b"HUMAN REVIEW" in response.data
+
+
 def test_employer_can_review_applicants_and_chat_is_private(client):
     add_user("hiring-company", "employer")
     add_user("candidate-one", "employee")
