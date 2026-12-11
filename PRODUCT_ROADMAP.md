@@ -24,6 +24,7 @@ This is a product plan, not a claim that every item is implemented. Feature stat
 - Candidate application-status page.
 - Job discovery filters for keyword/title, location, required skill, description keyword (including work arrangement terms), and salary range.
 - Employer recruitment centre with vacancy-level applicant counts and pipeline stages.
+- Employer controls to pause, close and reopen their own vacancies, with permission checks and audit events.
 - Employer-controlled applicant status progression with audit events and closed-stage protection.
 
 ## Phase 1 — Core job marketplace
