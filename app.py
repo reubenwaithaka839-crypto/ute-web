@@ -660,7 +660,7 @@ def jobs():
     except ValueError:
         flash("Enter a valid salary range.")
         return redirect(url_for("jobs"))
-    query = "SELECT * FROM jobs WHERE " + " AND ".join(filters) + " ORDER BY created_at DESC LIMIT 100"
+    query = "SELECT * FROM jobs WHERE " + " AND ".join(filters) + " ORDER BY created_at DESC LIMIT 100"  # nosec B608: only fixed SQL fragments are joined; all user values remain bound parameters.
     with database() as db:
         listings = db.execute(query, tuple(params)).fetchall()
     return render_template(
