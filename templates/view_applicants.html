@@ -38,7 +38,7 @@
                 </div>
                 
                 <h2 class="text-xl font-black mb-1">{{ app['full_name'] }}</h2>
-                <p class="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest">{{ app['gender'] }} | Age: {{ app['age'] }}</p>
+                <p class="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest">Candidate application</p>
 
                 <div class="text-left space-y-2 text-[11px] text-slate-400 bg-black/20 p-4 rounded-2xl mb-6">
                     <p><b>PHONE:</b> {{ app['phone'] }}</p>
@@ -59,7 +59,7 @@
                     {% endif %}
                     {% endfor %}
                     </div>
-                    {% if app['status'] == 'Accepted' %}<a href="/chat/app-{{ app['id'] }}" class="block w-full bg-blue-600 py-3 rounded-xl font-black text-xs uppercase hover:bg-blue-500 transition mt-3 text-center">Open private chat</a>{% endif %}
+                    {% if app['status'] in ['Accepted', 'Offered', 'Hired'] %}<a href="/chat/app-{{ app['id'] }}" class="block w-full bg-blue-600 py-3 rounded-xl font-black text-xs uppercase hover:bg-blue-500 transition mt-3 text-center">Open private chat</a>{% endif %}
                 </div>
             </div>
             {% else %}
