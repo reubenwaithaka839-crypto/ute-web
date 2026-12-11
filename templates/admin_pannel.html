@@ -127,6 +127,14 @@
           </article>
         </div>
         <article class="panel" style="margin-top:13px">
+          <div class="panel-head"><h3>Repeated job content across employers</h3><span class="pill amber">{{ duplicate_job_signals|length }} patterns for review</span></div>
+          <p class="footnote" style="margin:0 0 10px">Exact matches on active job title, description and location, posted by at least two employer accounts. Shared templates and legitimate recruitment agencies can create matches; review the evidence before drawing conclusions.</p>
+          <div class="table-wrap"><table><thead><tr><th>Matching job title</th><th>Location</th><th>Postings</th><th>Employer accounts</th><th>Latest posting</th><th>Review status</th></tr></thead><tbody>
+            {% for signal in duplicate_job_signals %}<tr><td><strong>{{ signal.title }}</strong></td><td>{{ signal.location or 'Not specified' }}</td><td>{{ signal.posting_count }}</td><td>{{ signal.employer_count }}</td><td>{{ signal.latest_posted }}</td><td><span class="pill amber">HUMAN REVIEW</span></td></tr>{% else %}<tr><td colspan="6" class="empty">No cross-employer exact-content matches detected.</td></tr>{% endfor %}
+          </tbody></table></div>
+          <p class="footnote">This rule is a narrow exact-match signal, not an AI verdict or proof of fraud. No employer is automatically blocked, penalized or hidden.</p>
+        </article>
+        <article class="panel" style="margin-top:13px">
           <div class="panel-head"><h3>Recommended monitoring controls</h3><span class="panel-note">Implementation status</span></div>
           <div class="table-wrap"><table><thead><tr><th>Control</th><th>Purpose</th><th>Current position</th></tr></thead><tbody>
             <tr><td><strong>Automated application tests</strong></td><td>Catch broken routes and workflows</td><td><span class="pill blue">CI TESTS</span></td></tr>
