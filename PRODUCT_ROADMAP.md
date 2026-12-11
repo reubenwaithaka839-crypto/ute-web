@@ -22,6 +22,9 @@ This is a product plan, not a claim that every item is implemented. Feature stat
 - CSRF protection, password hashing, login throttling, security headers, and SQLite/PostgreSQL support.
 - Candidate saved-job shortlist.
 - Candidate application-status page.
+- Job discovery filters for keyword/title, location, required skill, description keyword (including work arrangement terms), and salary range.
+- Employer recruitment centre with vacancy-level applicant counts and pipeline stages.
+- Employer-controlled applicant status progression with audit events and closed-stage protection.
 
 ## Phase 1 — Core job marketplace
 
