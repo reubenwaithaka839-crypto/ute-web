@@ -17,7 +17,7 @@ except ImportError:
     dict_row = None
 
 from flask import (
-    Flask, abort, flash, redirect, render_template,
+    Flask, abort, flash, jsonify, redirect, render_template,
     request, session, url_for
 )
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -327,6 +327,18 @@ def security_headers(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
     return response
+
+@app.route("/healthz")
+def health_check():
+    """Minimal readiness probe: confirm the application can query its database."""
+    try:
+        with database() as db:
+            db.execute("SELECT 1").fetchone()
+    except Exception:
+        # Keep connection details and exception text out of the public response.
+        app.logger.error("Health check failed: database unavailable")
+        return jsonify(status="unavailable"), 503
+    return jsonify(status="ok"), 200
 
 def login_required(fn):
     @wraps(fn)
