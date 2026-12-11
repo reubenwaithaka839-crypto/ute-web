@@ -703,6 +703,19 @@ def admin_panel():
         security_alerts = db.execute(
             "SELECT * FROM security_logs ORDER BY timestamp DESC LIMIT 30"
         ).fetchall()
+        # Exact repeated active-job content across different employer accounts.
+        # This is a review lead only: legitimate agencies or shared templates can
+        # produce matches, so no account action is taken automatically.
+        duplicate_job_signals = db.execute(
+            """SELECT MIN(title) AS title, MIN(location) AS location,
+            COUNT(*) AS posting_count, COUNT(DISTINCT poster) AS employer_count,
+            MAX(created_at) AS latest_posted
+            FROM jobs
+            WHERE status='active' AND LENGTH(TRIM(description)) >= 120
+            GROUP BY LOWER(TRIM(title)), LOWER(TRIM(description)), LOWER(TRIM(location))
+            HAVING COUNT(*) >= 2 AND COUNT(DISTINCT poster) >= 2
+            ORDER BY posting_count DESC, latest_posted DESC LIMIT 10"""
+        ).fetchall()
         # Deterministic early-warning signal: repeated failed sign-ins from one
         # network address. This is a review queue, not proof of malicious activity.
         if DATABASE_URL:
