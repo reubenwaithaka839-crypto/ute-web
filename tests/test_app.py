@@ -591,3 +591,27 @@ def test_employer_can_move_applicant_through_hiring_pipeline(client):
         status = db.execute("SELECT status FROM applications WHERE id=?",
                             (application_id,)).fetchone()["status"]
     assert status == "Hired"
+
+
+def test_hired_applicant_keeps_private_chat_and_closed_stage_is_locked(client):
+    add_user("hiring-pipeline-employer", "employer")
+    add_user("hiring-pipeline-candidate", "employee")
+    with ute_app.database() as db:
+        db.execute("INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+                   ("Hired candidate role", "hiring-pipeline-employer", "active"))
+        job_id = db.execute("SELECT id FROM jobs WHERE title=?",
+                            ("Hired candidate role",)).fetchone()["id"]
+        db.execute("INSERT INTO applications(job_id,applicant_username,full_name,status) VALUES(?,?,?,?)",
+                   (job_id, "hiring-pipeline-candidate", "Hired Candidate", "Hired"))
+        application_id = db.execute("SELECT id FROM applications WHERE job_id=?",
+                                     (job_id,)).fetchone()["id"]
+    login(client, "hiring-pipeline-candidate")
+    assert client.get(f"/chat/app-{application_id}").status_code == 200
+    post_form(client, "/logout")
+    login(client, "hiring-pipeline-employer")
+    response = post_form(client, f"/handle_applicant/{application_id}/reject")
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        status = db.execute("SELECT status FROM applications WHERE id=?",
+                            (application_id,)).fetchone()["status"]
+    assert status == "Hired"
