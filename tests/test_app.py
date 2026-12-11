@@ -653,3 +653,49 @@ def test_employer_cannot_change_another_employers_vacancy(client):
     with ute_app.database() as db:
         status = db.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()["status"]
     assert status == "active"
+
+def test_forwarded_client_ip_is_ignored_from_untrusted_peer(client, monkeypatch):
+    monkeypatch.setattr(ute_app, "TRUSTED_PROXY_NETWORKS", (
+        __import__("ipaddress").ip_network("10.0.0.0/8"),
+    ))
+    client.environ_base["REMOTE_ADDR"] = "198.51.100.20"
+    client.environ_base["HTTP_X_FORWARDED_FOR"] = "203.0.113.99"
+    response = client.get("/healthz")
+    assert response.status_code == 200
+    with ute_app.app.test_request_context(
+        "/healthz", environ_base={
+            "REMOTE_ADDR": "198.51.100.20",
+            "HTTP_X_FORWARDED_FOR": "203.0.113.99",
+        }
+    ):
+        assert ute_app.request_ip() == "198.51.100.20"
+
+
+def test_forwarded_client_ip_is_resolved_through_trusted_proxy_chain(client, monkeypatch):
+    ipaddress = __import__("ipaddress")
+    monkeypatch.setattr(ute_app, "TRUSTED_PROXY_NETWORKS", (
+        ipaddress.ip_network("10.0.0.0/8"),
+        ipaddress.ip_network("192.0.2.0/24"),
+    ))
+    with ute_app.app.test_request_context(
+        "/healthz", environ_base={
+            "REMOTE_ADDR": "10.0.0.8",
+            "HTTP_X_FORWARDED_FOR": "203.0.113.44, 192.0.2.15",
+        }
+    ):
+        assert ute_app.request_ip() == "203.0.113.44"
+
+
+def test_malformed_forwarded_ip_header_falls_back_to_proxy_peer(client, monkeypatch):
+    ipaddress = __import__("ipaddress")
+    monkeypatch.setattr(ute_app, "TRUSTED_PROXY_NETWORKS", (
+        ipaddress.ip_network("10.0.0.0/8"),
+    ))
+    with ute_app.app.test_request_context(
+        "/healthz", environ_base={
+            "REMOTE_ADDR": "10.0.0.8",
+            "HTTP_X_FORWARDED_FOR": "not-an-ip, 203.0.113.44",
+        }
+    ):
+        assert ute_app.request_ip() == "10.0.0.8"
+
