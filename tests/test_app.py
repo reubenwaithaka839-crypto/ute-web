@@ -71,6 +71,23 @@ def login(client, username, password="test-password-long"):
     return post_form(client, "/login", {"username": username, "password": password})
 
 
+def test_health_check_confirms_database_readiness(client):
+    response = client.get("/healthz")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ok"}
+
+
+def test_health_check_hides_database_failure_details(client, monkeypatch):
+    def unavailable_database():
+        raise RuntimeError("sensitive database connection details")
+
+    monkeypatch.setattr(ute_app, "database", unavailable_database)
+    response = client.get("/healthz")
+    assert response.status_code == 503
+    assert response.get_json() == {"status": "unavailable"}
+    assert b"sensitive database connection details" not in response.data
+
+
 def test_home_and_terms_pages_render(client):
     assert client.get("/").status_code == 200
     assert client.get("/terms").status_code == 200
