@@ -22,7 +22,7 @@ def clean_database():
     if ute_app.DATABASE_URL:
         with ute_app.database() as db:
             db.execute(
-                "TRUNCATE TABLE messages, transactions, applications, jobs, users, security_logs, auth_attempts RESTART IDENTITY CASCADE"
+                "TRUNCATE TABLE messages, transactions, applications, jobs, users, security_logs, auth_attempts, system_alerts RESTART IDENTITY CASCADE"
             )
         ute_app.init_db()
     else:
@@ -202,6 +202,40 @@ def test_admin_area_is_restricted_and_admin_can_open_it(client):
     assert b"NOT ACTIVE" in admin_page.data
     assert b"Security centre" in admin_page.data
 
+
+
+def test_system_alerts_are_visible_only_to_admin_accounts(client):
+    ute_app.create_system_alert(
+        "test-server-error-1", "SYSTEM", "HIGH",
+        "Application server error",
+        "An unhandled server error occurred.",
+        "Endpoint: test_endpoint",
+    )
+    add_user("ordinary-alert-viewer", "employee")
+    login(client, "ordinary-alert-viewer")
+    assert client.get("/admin_chamber").status_code == 403
+    post_form(client, "/logout")
+    add_user("alert-admin", "admin", is_admin=1)
+    login(client, "alert-admin")
+    response = client.get("/admin_chamber")
+    assert response.status_code == 200
+    assert b"Admin-only system alert inbox" in response.data
+    assert b"Application server error" in response.data
+    assert b"Endpoint: test_endpoint" in response.data
+
+
+def test_failed_login_threshold_creates_admin_system_alert(client):
+    client.environ_base["REMOTE_ADDR"] = "198.51.100.31"
+    for _ in range(5):
+        assert login(client, "unknown-alert-target", "incorrect-password").status_code == 302
+    with ute_app.database() as db:
+        alert = db.execute(
+            "SELECT category,severity,title FROM system_alerts"
+        ).fetchone()
+    assert alert is not None
+    assert alert["category"] == "SECURITY"
+    assert alert["severity"] == "HIGH"
+    assert alert["title"] == "Repeated sign-in failures"
 
 
 def test_admin_sees_repeated_failed_login_signal(client):
