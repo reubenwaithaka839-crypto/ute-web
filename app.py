@@ -566,11 +566,74 @@ def dashboard():
 @app.route("/jobs")
 @login_required
 def jobs():
+    title = request.args.get("q", "").strip()[:120]
+    location = request.args.get("location", "").strip()[:120]
+    skill = request.args.get("skill", "").strip()[:120]
+    employment_type = request.args.get("employment_type", "").strip()[:40]
+    min_salary_raw = request.args.get("min_salary", "").strip()
+    max_salary_raw = request.args.get("max_salary", "").strip()
+    filters = ["status='active'"]
+    params = []
+    if title:
+        filters.append("(title LIKE ? OR description LIKE ?)")
+        params.extend([f"%{title}%", f"%{title}%"])
+    if location:
+        filters.append("location LIKE ?")
+        params.append(f"%{location}%")
+    if skill:
+        filters.append("skills_required LIKE ?")
+        params.append(f"%{skill}%")
+    if employment_type:
+        filters.append("description LIKE ?")
+        params.append(f"%{employment_type}%")
+    try:
+        if min_salary_raw:
+            minimum = float(min_salary_raw)
+            if not math.isfinite(minimum) or minimum < 0:
+                raise ValueError
+            filters.append("salary >= ?")
+            params.append(minimum)
+        if max_salary_raw:
+            maximum = float(max_salary_raw)
+            if not math.isfinite(maximum) or maximum < 0:
+                raise ValueError
+            filters.append("salary <= ?")
+            params.append(maximum)
+        if min_salary_raw and max_salary_raw and minimum > maximum:
+            raise ValueError
+    except ValueError:
+        flash("Enter a valid salary range.")
+        return redirect(url_for("jobs"))
+    query = "SELECT * FROM jobs WHERE " + " AND ".join(filters) + " ORDER BY created_at DESC LIMIT 100"
+    with database() as db:
+        listings = db.execute(query, tuple(params)).fetchall()
+    return render_template(
+        "jobs.html", jobs=listings,
+        filters={"q": title, "location": location, "skill": skill,
+                 "employment_type": employment_type,
+                 "min_salary": min_salary_raw, "max_salary": max_salary_raw},
+    )
+
+@app.route("/employer/recruitment")
+@login_required
+def employer_recruitment():
+    if session.get("role") != "employer" and not session.get("is_admin"):
+        abort(403)
     with database() as db:
         listings = db.execute(
-            "SELECT * FROM jobs WHERE status='active' ORDER BY created_at DESC"
+            """SELECT j.id, j.title, j.status, j.created_at, j.deadline,
+            COUNT(a.id) AS total_applicants,
+            SUM(CASE WHEN a.status='Pending' THEN 1 ELSE 0 END) AS pending_count,
+            SUM(CASE WHEN a.status IN ('Reviewing','Shortlisted') THEN 1 ELSE 0 END) AS review_count,
+            SUM(CASE WHEN a.status='Interview' THEN 1 ELSE 0 END) AS interview_count,
+            SUM(CASE WHEN a.status IN ('Accepted','Offered') THEN 1 ELSE 0 END) AS offer_count,
+            SUM(CASE WHEN a.status='Hired' THEN 1 ELSE 0 END) AS hired_count
+            FROM jobs j LEFT JOIN applications a ON a.job_id=j.id
+            WHERE j.poster=? GROUP BY j.id
+            ORDER BY j.created_at DESC LIMIT 100""",
+            (session["username"],),
         ).fetchall()
-    return render_template("jobs.html", jobs=listings)
+    return render_template("employer_recruitment.html", jobs=listings)
 
 @app.route("/save_job/<int:job_id>", methods=["POST"])
 @login_required
@@ -785,9 +848,18 @@ def view_applicants(job_id):
 @app.route("/handle_applicant/<int:application_id>/<action>", methods=["POST"])
 @login_required
 def handle_applicant(application_id, action):
-    if action not in ("accept", "reject"):
+    status_by_action = {
+        "review": "Reviewing",
+        "shortlist": "Shortlisted",
+        "interview": "Interview",
+        "accept": "Accepted",
+        "offer": "Offered",
+        "hire": "Hired",
+        "reject": "Rejected",
+    }
+    if action not in status_by_action:
         abort(404)
-    new_status = "Accepted" if action == "accept" else "Rejected"
+    new_status = status_by_action[action]
     with database() as db:
         application = db.execute(
             """SELECT a.id, a.job_id, j.poster
