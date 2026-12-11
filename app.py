@@ -192,15 +192,20 @@ def create_system_alert(fingerprint, category, severity, title, summary, evidenc
 def check_login_failure_alert():
     """Create one review alert when a network reaches the five-failure threshold."""
     with database() as db:
-        row = db.execute(
-            """SELECT COUNT(*) AS attempts, MAX(id) AS latest_id
-            FROM auth_attempts WHERE action='login' AND ip_address=?
-            AND created_at >= """ + (
-                "CURRENT_TIMESTAMP - INTERVAL '15 minutes'" if DATABASE_URL
-                else "datetime('now', '-15 minutes')"
-            ),
-            (request_ip(),),
-        ).fetchone()
+        if DATABASE_URL:
+            row = db.execute(
+                """SELECT COUNT(*) AS attempts, MAX(id) AS latest_id
+                FROM auth_attempts WHERE action='login' AND ip_address=?
+                AND created_at >= CURRENT_TIMESTAMP - INTERVAL '15 minutes'""",
+                (request_ip(),),
+            ).fetchone()
+        else:
+            row = db.execute(
+                """SELECT COUNT(*) AS attempts, MAX(id) AS latest_id
+                FROM auth_attempts WHERE action='login' AND ip_address=?
+                AND created_at >= datetime('now', '-15 minutes')""",
+                (request_ip(),),
+            ).fetchone()
     if row and row["attempts"] == 5:
         create_system_alert(
             f"login-failures:{request_ip()}:{row['latest_id']}",
