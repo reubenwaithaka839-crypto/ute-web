@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 import re
 import math
 import time
+import ipaddress
 
 try:
     import psycopg
@@ -74,8 +75,48 @@ def refresh_authenticated_session():
             session["is_admin"] = bool(user["is_admin"])
             session["is_owner"] = bool(user["is_owner"])
 
+# Only trust forwarded client addresses when the immediate network peer is explicitly
+# configured as a reverse proxy. Never trust arbitrary client-supplied X-Forwarded-For.
+TRUSTED_PROXY_NETWORKS = tuple(
+    ipaddress.ip_network(value.strip(), strict=False)
+    for value in os.environ.get("UTE_TRUSTED_PROXY_CIDRS", "").split(",")
+    if value.strip()
+)
+
+
+def _is_trusted_proxy(address):
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return any(parsed in network for network in TRUSTED_PROXY_NETWORKS)
+
+
 def request_ip():
-    return request.remote_addr or "unknown"
+    peer = request.remote_addr or ""
+    if not peer:
+        return "unknown"
+    if not _is_trusted_proxy(peer):
+        return peer
+
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    if not forwarded:
+        return peer
+    candidates = [item.strip() for item in forwarded.split(",")]
+    if not candidates or any(not item for item in candidates):
+        return peer
+    try:
+        # Reject the complete header if any element is malformed.
+        for candidate in candidates:
+            ipaddress.ip_address(candidate)
+    except ValueError:
+        return peer
+
+    # Walk from the application outward, skipping only explicitly trusted proxies.
+    for candidate in reversed(candidates):
+        if not _is_trusted_proxy(candidate):
+            return candidate
+    return candidates[0]
 
 def rate_limit_exceeded(action, limit, minutes):
     with database() as db:
