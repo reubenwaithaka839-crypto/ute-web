@@ -725,3 +725,37 @@ def test_registration_records_terms_version_for_new_account(client):
     assert acceptance is not None
     assert acceptance["policy_version"] == ute_app.TERMS_VERSION
 
+def test_job_search_uses_structured_employment_type_and_work_mode(client):
+    add_user("structured-search-employer", "employer")
+    with ute_app.database() as db:
+        db.execute(
+            """INSERT INTO jobs(title,poster,status,employment_type,work_mode)
+            VALUES(?,?,?,?,?)""",
+            ("Remote internship", "structured-search-employer", "active", "Internship", "Remote"),
+        )
+        db.execute(
+            """INSERT INTO jobs(title,poster,status,employment_type,work_mode)
+            VALUES(?,?,?,?,?)""",
+            ("Office permanent role", "structured-search-employer", "active", "Full-time", "On-site"),
+        )
+    add_user("structured-search-candidate", "employee")
+    login(client, "structured-search-candidate")
+    response = client.get("/jobs?employment_type=Internship&work_mode=Remote")
+    assert response.status_code == 200
+    assert b"Remote internship" in response.data
+    assert b"Office permanent role" not in response.data
+
+
+def test_employer_cannot_submit_unknown_employment_type(client):
+    add_user("invalid-type-employer", "employer")
+    login(client, "invalid-type-employer")
+    response = post_form(client, "/post_job", {
+        "title": "Invalid type role", "description": "Role details", "salary": "1000",
+        "employment_type": "Made up", "work_mode": "Remote",
+    })
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        count = db.execute("SELECT COUNT(*) AS n FROM jobs WHERE title=?",
+                           ("Invalid type role",)).fetchone()["n"]
+    assert count == 0
+
