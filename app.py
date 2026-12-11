@@ -492,10 +492,26 @@ def profile():
             if len(location) > 160 or len(bio) > 5000 or len(skills) > 3000:
                 flash("Profile fields exceed the allowed length.")
                 return redirect(url_for("profile"))
+            previous_profile = db.execute(
+                "SELECT location,bio_or_company,skills FROM users WHERE username=?",
+                (session["username"],),
+            ).fetchone()
+            changed_fields = [
+                field for field, value in (
+                    ("location", location), ("bio_or_company", bio), ("skills", skills)
+                )
+                if previous_profile and previous_profile[field] != value
+            ]
             db.execute(
                 "UPDATE users SET location=?,bio_or_company=?,skills=? WHERE username=?",
                 (location, bio, skills, session["username"]),
             )
+            if changed_fields:
+                # Record field names only; never copy profile contents into the audit log.
+                db.execute(
+                    "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
+                    (session["username"], "PROFILE_UPDATED", ",".join(changed_fields)),
+                )
             flash("Profile updated.")
             return redirect(url_for("profile"))
         user = db.execute("SELECT * FROM users WHERE username=?",
@@ -533,6 +549,10 @@ def post_job():
                 (title, description, salary, session["username"],
                  location, skills_required,
                  request.form.get("deadline", ""), request.form.get("job_contacts", "")),
+            )
+            db.execute(
+                "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
+                (session["username"], "JOB_POSTED", "New job listing created"),
             )
         flash("Job posted.")
         return redirect(url_for("dashboard"))
@@ -716,6 +736,29 @@ def admin_panel():
             HAVING COUNT(*) >= 2 AND COUNT(DISTINCT poster) >= 2
             ORDER BY posting_count DESC, latest_posted DESC LIMIT 10"""
         ).fetchall()
+        # Posting bursts are a narrow operational signal, not proof of spam or fraud.
+        if DATABASE_URL:
+            posting_burst_signals = db.execute(
+                """SELECT poster AS employer, COUNT(*) AS posting_count,
+                MAX(created_at) AS latest_posted
+                FROM jobs
+                WHERE status='active'
+                AND created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'
+                GROUP BY poster
+                HAVING COUNT(*) >= 4
+                ORDER BY posting_count DESC, latest_posted DESC LIMIT 20"""
+            ).fetchall()
+        else:
+            posting_burst_signals = db.execute(
+                """SELECT poster AS employer, COUNT(*) AS posting_count,
+                MAX(created_at) AS latest_posted
+                FROM jobs
+                WHERE status='active'
+                AND created_at >= datetime('now', '-1 hour')
+                GROUP BY poster
+                HAVING COUNT(*) >= 4
+                ORDER BY posting_count DESC, latest_posted DESC LIMIT 20"""
+            ).fetchall()
         # Deterministic early-warning signal: repeated failed sign-ins from one
         # network address. This is a review queue, not proof of malicious activity.
         if DATABASE_URL:
@@ -750,6 +793,7 @@ def admin_panel():
         all_admins=all_admins, security_alerts=security_alerts,
         login_risk_signals=login_risk_signals,
         duplicate_job_signals=duplicate_job_signals,
+        posting_burst_signals=posting_burst_signals,
     )
 
 @app.route("/admin/grant_admin_access", methods=["POST"])
