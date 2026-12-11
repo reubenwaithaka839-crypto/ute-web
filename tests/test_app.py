@@ -123,6 +123,13 @@ def test_employer_can_post_job_and_employee_cannot(client):
             ("employer-one",),
         ).fetchone()
     assert job["title"] == "Junior Python Developer"
+    with ute_app.database() as db:
+        event = db.execute(
+            "SELECT action,details FROM security_logs WHERE username=? ORDER BY id DESC LIMIT 1",
+            ("employer-one",),
+        ).fetchone()
+    assert event["action"] == "JOB_POSTED"
+    assert event["details"] == "New job listing created"
 
     post_form(client, "/logout")
     add_user("job-seeker", "employee")
@@ -235,6 +242,43 @@ def test_admin_sees_exact_job_content_reused_across_employers(client):
     assert b"Customer Support Associate" in response.data
     assert b"Same-company repost" not in response.data
     assert b"HUMAN REVIEW" in response.data
+
+
+def test_admin_sees_employer_posting_burst(client):
+    add_user("high-volume-employer", "employer")
+    with ute_app.database() as db:
+        for index in range(4):
+            db.execute(
+                """INSERT INTO jobs(title,description,poster,status,location)
+                VALUES(?,?,?,?,?)""",
+                (f"Distinct vacancy {index}", "A different role description.", "high-volume-employer", "active", "Nairobi"),
+            )
+    login(client, "test-admin", "test-admin-password-long")
+    response = client.get("/admin_chamber")
+    assert response.status_code == 200
+    assert b"Employer posting bursts" in response.data
+    assert b"high-volume-employer" in response.data
+    assert b"4" in response.data
+    assert b"HUMAN REVIEW" in response.data
+
+
+def test_profile_change_audit_log_records_field_names_not_values(client):
+    add_user("profile-owner", "employee")
+    login(client, "profile-owner")
+    response = post_form(client, "/profile", {
+        "location": "Nairobi",
+        "bio_or_company": "Private profile description",
+        "skills": "Python, Flask",
+    })
+    assert response.status_code == 302
+    with ute_app.database() as db:
+        event = db.execute(
+            "SELECT action,details FROM security_logs WHERE username=? ORDER BY id DESC LIMIT 1",
+            ("profile-owner",),
+        ).fetchone()
+    assert event["action"] == "PROFILE_UPDATED"
+    assert event["details"] == "location,bio_or_company,skills"
+    assert "Private profile description" not in event["details"]
 
 
 def test_employer_can_review_applicants_and_chat_is_private(client):
