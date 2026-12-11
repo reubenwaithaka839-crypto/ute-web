@@ -614,6 +614,35 @@ def jobs():
                  "min_salary": min_salary_raw, "max_salary": max_salary_raw},
     )
 
+@app.route("/employer/jobs/<int:job_id>/<action>", methods=["POST"])
+@login_required
+def manage_employer_job(job_id, action):
+    status_by_action = {"pause": "paused", "close": "closed", "reopen": "active"}
+    if action not in status_by_action:
+        abort(404)
+    if session.get("role") != "employer" and not session.get("is_admin"):
+        abort(403)
+    with database() as db:
+        job = db.execute(
+            "SELECT id, poster, status FROM jobs WHERE id=?", (job_id,)
+        ).fetchone()
+        if not job:
+            abort(404)
+        if job["poster"] != session.get("username") and not session.get("is_admin"):
+            abort(403)
+        new_status = status_by_action[action]
+        if job["status"] == new_status:
+            flash("This vacancy already has that status.")
+        else:
+            db.execute("UPDATE jobs SET status=? WHERE id=?", (new_status, job_id))
+            db.execute(
+                "INSERT INTO security_logs(username,action,details) VALUES(?,?,?)",
+                (session["username"], "JOB_STATUS_UPDATED",
+                 f"Job {job_id}: {new_status}"),
+            )
+            flash(f"Vacancy {new_status}.")
+    return redirect(url_for("employer_recruitment"))
+
 @app.route("/employer/recruitment")
 @login_required
 def employer_recruitment():
