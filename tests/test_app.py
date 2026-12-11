@@ -507,3 +507,87 @@ def test_candidate_can_track_own_applications_only(client):
     post_form(client, "/logout")
     login(client, "other-candidate")
     assert b"Application tracking role" not in client.get("/my_applications").data
+
+
+def test_job_search_filters_by_title_location_skill_and_salary(client):
+    add_user("search-employer", "employer")
+    with ute_app.database() as db:
+        db.execute(
+            """INSERT INTO jobs(title,description,salary,poster,status,location,skills_required)
+            VALUES(?,?,?,?,?,?,?)""",
+            ("Python Developer", "Remote full-time role", 65000,
+             "search-employer", "active", "Nairobi", "Python, Flask"),
+        )
+        db.execute(
+            """INSERT INTO jobs(title,description,salary,poster,status,location,skills_required)
+            VALUES(?,?,?,?,?,?,?)""",
+            ("Sales Associate", "On-site role", 30000,
+             "search-employer", "active", "Mombasa", "Sales"),
+        )
+    add_user("search-candidate", "employee")
+    login(client, "search-candidate")
+    response = client.get("/jobs?q=Python&location=Nairobi&skill=Flask&min_salary=50000&max_salary=80000")
+    assert response.status_code == 200
+    assert b"Python Developer" in response.data
+    assert b"Sales Associate" not in response.data
+
+
+def test_job_search_rejects_invalid_salary_ranges(client):
+    add_user("salary-search-candidate", "employee")
+    login(client, "salary-search-candidate")
+    response = client.get("/jobs?min_salary=90000&max_salary=10000")
+    assert response.status_code == 302
+    response = client.get("/jobs?min_salary=nan")
+    assert response.status_code == 302
+
+
+def test_employer_recruitment_centre_shows_only_own_vacancies(client):
+    add_user("pipeline-employer", "employer")
+    add_user("other-pipeline-employer", "employer")
+    with ute_app.database() as db:
+        db.execute("INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+                   ("My recruitment role", "pipeline-employer", "active"))
+        db.execute("INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+                   ("Another company's role", "other-pipeline-employer", "active"))
+        job_id = db.execute("SELECT id FROM jobs WHERE title=?",
+                            ("My recruitment role",)).fetchone()["id"]
+        db.execute("INSERT INTO applications(job_id,applicant_username,full_name,status) VALUES(?,?,?,?)",
+                   (job_id, "candidate-a", "Candidate A", "Pending"))
+    login(client, "pipeline-employer")
+    response = client.get("/employer/recruitment")
+    assert response.status_code == 200
+    assert b"My recruitment role" in response.data
+    assert b"Another company's role" not in response.data
+    assert b"1" in response.data
+    post_form(client, "/logout")
+    add_user("pipeline-candidate", "employee")
+    login(client, "pipeline-candidate")
+    assert client.get("/employer/recruitment").status_code == 403
+
+
+def test_employer_can_move_applicant_through_hiring_pipeline(client):
+    add_user("pipeline-owner", "employer")
+    add_user("pipeline-applicant", "employee")
+    with ute_app.database() as db:
+        db.execute("INSERT INTO jobs(title,poster,status) VALUES(?,?,?)",
+                   ("Pipeline QA role", "pipeline-owner", "active"))
+        job_id = db.execute("SELECT id FROM jobs WHERE title=?",
+                            ("Pipeline QA role",)).fetchone()["id"]
+        db.execute("INSERT INTO applications(job_id,applicant_username,full_name,status) VALUES(?,?,?,?)",
+                   (job_id, "pipeline-applicant", "Pipeline Applicant", "Pending"))
+        application_id = db.execute("SELECT id FROM applications WHERE job_id=?",
+                                     (job_id,)).fetchone()["id"]
+    login(client, "pipeline-owner")
+    assert post_form(client, f"/handle_applicant/{application_id}/review").status_code == 302
+    with ute_app.database() as db:
+        status = db.execute("SELECT status FROM applications WHERE id=?",
+                            (application_id,)).fetchone()["status"]
+    assert status == "Reviewing"
+    post_form(client, f"/handle_applicant/{application_id}/shortlist")
+    post_form(client, f"/handle_applicant/{application_id}/interview")
+    post_form(client, f"/handle_applicant/{application_id}/offer")
+    post_form(client, f"/handle_applicant/{application_id}/hire")
+    with ute_app.database() as db:
+        status = db.execute("SELECT status FROM applications WHERE id=?",
+                            (application_id,)).fetchone()["status"]
+    assert status == "Hired"
